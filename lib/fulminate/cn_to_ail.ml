@@ -1149,9 +1149,9 @@ let rec cn_to_ail_expr_aux
     in
     let tag_defs = Pmap.bindings_list !Sctypes.tagDefs_ref in
     let matching_tag_defs =
-      List.filter (fun (sym, (_, __def)) -> Sym.equal struct_tag sym) tag_defs
+      List.filter (fun (sym, (_, _, __def)) -> Sym.equal struct_tag sym) tag_defs
     in
-    let _, (_, tag_def) =
+    let _, (_, _, tag_def) =
       if List.is_empty matching_tag_defs then
         failwith (__LOC__ ^ ": Struct not found in tagDefs")
       else
