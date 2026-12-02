@@ -385,7 +385,7 @@ module WCT = struct
       | Union tag ->
         let@ _union_decl = get_union_decl loc tag in
         return ()
-      | Function ((_, rct), args, _) -> ListM.iterM aux (rct :: List.map fst args)
+      | Function (rct, args, _) -> ListM.iterM aux (rct :: List.map fst args)
       | Byte -> return ()
     in
     fun ct -> aux ct
@@ -2630,7 +2630,7 @@ module BaseTyping = struct
                   { loc; msg = Generic !^"Unsupported variadic function" }
                 [@alert "-deprecated"]
               else
-                return (snd ret_v_ct, List.map fst arg_r_cts)
+                return (ret_v_ct, List.map fst arg_r_cts)
             | _ ->
               fail
                 { loc;

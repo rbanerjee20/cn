@@ -682,17 +682,15 @@ let rec pp_ctype (Ctype.Ctype (annots, ct)) =
        | Ctype.Basic bt -> pp_constructor "Ctype.Basic" [ pp_basic_type bt ]
        | Ctype.Array (ct, on) ->
          pp_constructor "Ctype.Array" [ pp_ctype ct; pp_option pp_Z_as_nat on ]
-       | Ctype.Function ((quals, ret), args, variadic) ->
+       | Ctype.Function (ret, args, variadic) ->
          pp_constructor
            "Ctype.Function"
-           [ pp_pair pp_qualifiers pp_ctype (quals, ret);
+           [ pp_ctype ret;
              pp_list (pp_triple pp_qualifiers pp_ctype pp_bool) args;
              pp_bool variadic
            ]
-       | Ctype.FunctionNoParams (quals, ret) ->
-         pp_constructor
-           "Ctype.FunctionNoParams"
-           [ pp_pair pp_qualifiers pp_ctype (quals, ret) ]
+       | Ctype.FunctionNoParams ret ->
+         pp_constructor "Ctype.FunctionNoParams" [ pp_ctype ret ]
        | Ctype.Pointer (quals, ct) ->
          pp_constructor "Ctype.Pointer" [ pp_qualifiers quals; pp_ctype ct ]
        | Ctype.Atomic ct -> pp_constructor "Ctype.Atomic" [ pp_ctype ct ]
@@ -725,14 +723,11 @@ let rec pp_sctype = function
   | Sctypes.Pointer ct -> pp_constructor "SCtypes.Pointer" [ pp_sctype ct ]
   | Sctypes.Struct sym -> pp_constructor "SCtypes.Struct" [ pp_symbol sym ]
   | Sctypes.Union sym -> pp_constructor "SCtypes.Union" [ pp_symbol sym ]
-  | Sctypes.Function ((quals, ret), args, variadic) ->
+  | Sctypes.Function (ret, args, variadic) ->
     pp_constructor
       "SCtypes.SCFunction"
       [ pp_tuple
-          [ pp_pair pp_qualifiers pp_sctype (quals, ret);
-            pp_list (pp_pair pp_sctype pp_bool) args;
-            pp_bool variadic
-          ]
+          [ pp_sctype ret; pp_list (pp_pair pp_sctype pp_bool) args; pp_bool variadic ]
       ]
   | Sctypes.Byte -> pp_constructor0 "SCtypes.Byte"
 

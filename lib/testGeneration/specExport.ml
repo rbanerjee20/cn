@@ -159,10 +159,10 @@ let rec json_of_sct (ct : Sctypes.t) : json =
   | Sctypes.Pointer ct' -> newtype_variant "Pointer" (json_of_sct ct')
   | Sctypes.Struct tag -> newtype_variant "Struct" (json_of_sym tag)
   | Sctypes.Union tag -> newtype_variant "Union" (json_of_sym tag)
-  | Sctypes.Function ((quals, ret), args, variadic) ->
+  | Sctypes.Function (ret, args, variadic) ->
     record_variant
       "Function"
-      [ ("return_type", pair (json_of_quals quals) (json_of_sct ret));
+      [ ("return_type", json_of_sct ret);
         ( "args",
           `List (List.map (fun (a, is_reg) -> pair (json_of_sct a) (`Bool is_reg)) args)
         );

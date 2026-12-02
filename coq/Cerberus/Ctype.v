@@ -49,12 +49,12 @@ Inductive ctype' : Type := (*[name = "^\\([a-z A-Z]*_\\)?ty[0-9]*'?$"]*)
               the qualifiers in the tuple will be:
                 {no_qualifiers with restrict=true} *)
     (* STD Â§6.2.5#20, bullet 4 *)
-  | Function:  ((qualifiers  * ctype ) % type)
+  | Function:  ctype
               ->  list  ((qualifiers  * ctype  * (* is_register *)bool ) % type)
               ->  (* is_variadic *)bool  -> ctype'
     (* this version only exists during desugaring (for function declarations) *)
     (* TODO: the previous comment is wrong *)
-  | FunctionNoParams:  ((qualifiers  * ctype ) % type) -> ctype'  (* function type with no `prototype' *)
+  | FunctionNoParams:  ctype -> ctype'  (* function type with no `prototype' *)
 
     (* STD Â§6.2.5#20, bullet 5 *)
     (* NOTE: the qualifiers are that of the referenced type *)

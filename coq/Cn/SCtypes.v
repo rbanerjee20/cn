@@ -17,7 +17,7 @@ Inductive ctype : Type :=
   | Array : ctype * option nat -> ctype
   | Pointer : ctype -> ctype
   | Struct : sym -> ctype
-  | SCFunction : (qualifiers * ctype) * (list (ctype * bool)) * bool -> ctype
+  | SCFunction : ctype * (list (ctype * bool)) * bool -> ctype
   | Byte : ctype.
 Set Elimination Schemes.
 
@@ -30,8 +30,8 @@ Theorem ctype_ind_set (P : ctype -> Type):
   (forall p : ctype * option nat, P (fst p) -> P (Array p)) ->
   (forall c : ctype, P c -> P (Pointer c)) ->
   (forall s : sym, P (Struct s)) ->
-  (forall p : qualifiers * ctype * list (ctype * bool) * bool,
-    P (snd (fst (fst p))) ->
+  (forall p : ctype * list (ctype * bool) * bool,
+    P (fst (fst p)) ->
     Forall_type (fun '(x, _) => P x) (snd (fst p)) -> 
     P (SCFunction p)) ->
   P Byte
@@ -48,7 +48,7 @@ Proof.
   - apply HStruct.
   - apply HSCFunction.
     + apply IH.
-    + destruct p as [[[q c] l] b].
+    + destruct p as [[c l] b].
       induction l as [| [c' b'] l IHl].
       * constructor.
       * constructor; auto.
