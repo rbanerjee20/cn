@@ -683,6 +683,9 @@ let main
     generate_ownership_functions without_ownership_checking (Cn_to_ail.owned_sctypes ())
   in
   let ordered_ail_tag_defs = order_ail_tag_definitions sigm.tag_definitions in
+  (* A tag is declared before the definitions: one first named in the parameter list of a
+     function-pointer member would otherwise be a type of that prototype's scope *)
+  let c_tag_decls = generate_c_tag_decl_strs ordered_ail_tag_defs in
   let c_tag_defs = generate_c_tag_def_strs ordered_ail_tag_defs in
   let cn_converted_struct_defs = generate_cn_versions_of_structs ordered_ail_tag_defs in
   let record_fun_defs, record_fun_decls = Records.generate_c_record_funs sigm in
@@ -710,6 +713,7 @@ let main
              Hoisting/lowering doesn't affect needing to do this *)
           "_Noreturn void abort(void);"
         ];
+        c_tag_decls;
         [ c_tag_defs ];
         [ (if not (String.equal record_defs "") then "\n/* CN RECORDS */\n\n" else "");
           record_defs;
