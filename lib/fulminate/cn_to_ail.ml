@@ -3880,6 +3880,30 @@ let cn_to_ail_cnprog_ghost_args env ~spec_mode ghost_args =
   ([], [ A.AilSexpr (mk_expr ail_gcc_stmt) ])
 
 
+(* void* __cn_ghost_frame_top = top_ghost_frame();
+   and, for after the call:
+   if (top_ghost_frame() != __cn_ghost_frame_top) cn_ghost_arg_failure(); *)
+let cn_to_ail_ghost_frame_popped_check () =
+  let top_sym = Sym.fresh "__cn_ghost_frame_top" in
+  let top_fcall =
+    mk_expr (A.AilEcall (mk_expr (A.AilEident (Sym.fresh "top_ghost_frame")), []))
+  in
+  let top_binding =
+    create_binding top_sym (mk_ctype C.(Pointer (no_qualifiers, mk_ctype Void)))
+  in
+  let top_decl = A.(AilSdeclaration [ (top_sym, Some top_fcall) ]) in
+  let popped_check =
+    A.AilSif
+      ( mk_expr (A.AilEbinary (top_fcall, A.Ne, mk_expr (A.AilEident top_sym))),
+        mk_stmt
+          (A.AilSexpr
+             (mk_expr
+                (A.AilEcall (mk_expr (A.AilEident (Sym.fresh "cn_ghost_arg_failure")), [])))),
+        mk_stmt A.AilSskip )
+  in
+  (([ top_binding ], [ top_decl ]), ([], [ popped_check ]))
+
+
 let cn_to_ail_statements ~without_lemma_checks env ~spec_mode (loc, cn_progs) =
   let bs_and_ss, no_ops =
     List.map

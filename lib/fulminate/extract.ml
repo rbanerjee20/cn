@@ -213,8 +213,16 @@ let ghost_args_and_their_call_locs prog5 =
     | Ememop _ -> ()
     | Eaction _ -> ()
     | Eskip -> ()
-    | Eccall (_, _, _, Some (_, ghost_args)) -> acc := (loc, ghost_args) :: !acc
-    | Eccall (_, _, _, None) -> acc := (loc, []) :: !acc
+    | Eccall (act, _, _, ghost_args_opt) ->
+      let returns_void =
+        match act.ct with
+        | Sctypes.(Pointer (Function ((_, Void), _, _))) -> true
+        | _ -> false
+      in
+      let ghost_args =
+        match ghost_args_opt with Some (_, ghost_args) -> ghost_args | None -> []
+      in
+      acc := (loc, returns_void, ghost_args) :: !acc
     | Eproc _ -> ()
     | Elet (_, _, e) -> aux_expr e
     | Eunseq es -> List.iter aux_expr es
