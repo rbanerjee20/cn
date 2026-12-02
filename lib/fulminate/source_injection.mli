@@ -2,10 +2,11 @@ open Cerb_frontend
 
 type precedence =
   | Normal of int
-  (* Cartesian (is_opener, x, y): openers before closers; among openers, and among
+  (* Cartesian (is_opener, x, y, layer): openers before closers; among openers, and among
     closers, in reverse lexicographic order of (x, y). An opener carries the position
-    of its closer, a closer the position of its opener *)
-  | Cartesian of (bool * int * int)
+    of its closer, a closer the position of its opener. Around the same text, the lower
+    layer is the outer one *)
+  | Cartesian of (bool * int * int * int)
 
 type 'a cn_injection =
   { orig_filename : string; (** The original file before preprocessing *)

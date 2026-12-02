@@ -77,21 +77,27 @@ type state =
 
 type precedence =
   | Normal of int
-  | Cartesian of (bool * int * int)
+  | Cartesian of (bool * int * int * int)
 
 let compare_precedence p1 p2 =
   match (p1, p2) with
   | Normal x, Normal y -> Stdlib.compare x y
   | Normal _, Cartesian _ -> -1
   | Cartesian _, Normal _ -> 1
-  | Cartesian (true, _, _), Cartesian (false, _, _) -> -1
-  | Cartesian (false, _, _), Cartesian (true, _, _) -> 1
+  | Cartesian (true, _, _, _), Cartesian (false, _, _, _) -> -1
+  | Cartesian (false, _, _, _), Cartesian (true, _, _, _) -> 1
   (* An opener carries the position of its closer: the one that closes last comes first.
-     A closer carries the position of its opener: the one that was opened last comes first. *)
-  | Cartesian (_, x1, y1), Cartesian (_, x2, y2) ->
+     A closer carries the position of its opener: the one that was opened last comes first.
+     Around the same text, the lower layer is the outer one. *)
+  | Cartesian (is_opener, x1, y1, layer1), Cartesian (_, x2, y2, layer2) ->
     let cmp = Stdlib.compare x1 x2 in
     let r = if cmp = 0 then Stdlib.compare y1 y2 else cmp in
-    -r
+    if r <> 0 then
+      -r
+    else if is_opener then
+      Stdlib.compare layer1 layer2
+    else
+      Stdlib.compare layer2 layer1
 
 
 let ident_of_line str =
