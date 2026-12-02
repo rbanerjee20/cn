@@ -17,7 +17,7 @@ let mk_stmt = Utils.mk_stmt
 
 let rec string_of_ctype ctype =
   match ctype with
-  | C.Ctype (_, Pointer (_, Ctype (_, Function ((_, ret), args, _)))) ->
+  | C.Ctype (_, Pointer (_, Ctype (_, Function (ret, args, _)))) ->
     string_of_ctype ret
     ^ "_from_"
     ^ String.concat "_and_" (List.map (fun (_, ct, _) -> string_of_ctype ct) args)
