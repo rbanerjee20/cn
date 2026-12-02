@@ -247,7 +247,7 @@ let generate_c_specs_from_cn_internal
   let preds = prog5.resource_predicates in
   let c_return_type =
     match List.assoc CF.Symbol.equal_sym instrumentation.fn sigm.A.declarations with
-    | _, _, A.Decl_function (_, (_, ret_ty), _, _, _, _) -> ret_ty
+    | _, _, A.Decl_function { A.fdecl_return = ret_ty; _ } -> ret_ty
     | _ -> failwith (__LOC__ ^ ": C function to be instrumented not found in Ail AST")
   in
   let ail_executable_spec =
@@ -358,7 +358,12 @@ let generate_c_assume_pres_internal
     let preds = prog5.resource_predicates in
     let args =
       match List.assoc Sym.equal inst.fn sigma.declarations with
-      | _, _, Decl_function (_, _, args, _, _, _) ->
+      | ( _,
+          _,
+          Decl_function
+            { fdecl_params = FunParams_prototype (args, _) | FunParams_no_prototype args;
+              _
+            } ) ->
         let arg_names = AT.get_computational (Option.get inst.internal) in
         let arg_cts = List.map (fun (_, ct, _) -> ct) args in
         List.map (fun ((x, bt), ct) -> (x, (bt, ct))) (List.combine arg_names arg_cts)

@@ -277,16 +277,25 @@ let inject st inj =
       let declarations =
         [ ( fsym,
             match snd decl with
-            | _, _, A.Decl_function (_, ret_ct, args_ct, _, _, _) ->
+            | _, _, A.Decl_function fdecl ->
               ( Locations.other __LOC__,
                 CF.Annot.Attrs [],
-                A.Decl_function (false, ret_ct, args_ct, false, false, false) )
+                A.Decl_function
+                  { fdecl with fdecl_is_inline = false; fdecl_is_Noreturn = false } )
             | _ -> failwith __LOC__ )
         ]
       in
       let ret_ty, arg_tys =
         match decl with
-        | _, (_, _, A.Decl_function (_, (_, ret_ty), arg_tys, _, _, _)) ->
+        | ( _,
+            ( _,
+              _,
+              A.Decl_function
+                { A.fdecl_return = ret_ty;
+                  fdecl_params =
+                    FunParams_prototype (arg_tys, _) | FunParams_no_prototype arg_tys;
+                  _
+                } ) ) ->
           (ret_ty, arg_tys)
         | _ -> failwith __LOC__
       in
@@ -540,7 +549,7 @@ let output_injections oc cn_inj =
                        List.assoc Sym.equal fun_sym (snd cn_inj.program).A.declarations )
                    with
                    | ( Ok acc,
-                       ((_, _, A.Decl_function (_, (_, ret_ty), _, _, _, _)) as decl') )
+                       ((_, _, A.Decl_function { A.fdecl_return = ret_ty; _ }) as decl') )
                      ->
                      let is_main =
                        match fst cn_inj.program with

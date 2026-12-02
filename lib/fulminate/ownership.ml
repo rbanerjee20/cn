@@ -808,7 +808,14 @@ let get_c_fn_local_ownership_checking_injs
       List.assoc_opt Sym.equal sym sigm.declarations )
   with
   | ( Some (_, _, _, param_syms, fn_body),
-      Some (_, _, Decl_function (_, _, param_types, _, _, _)) ) ->
+      Some
+        ( _,
+          _,
+          Decl_function
+            { fdecl_params =
+                FunParams_prototype (param_types, _) | FunParams_no_prototype param_types;
+              _
+            } ) ) ->
     (* let param_types = List.map (fun (_, ctype, _) -> ctype) param_types in *)
     let params = List.combine param_syms param_types in
     let ownership_stats_pair =

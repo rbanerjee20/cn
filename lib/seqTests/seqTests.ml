@@ -394,8 +394,16 @@ let compile_sequence
            inst.fn,
            let _, _, _, xs, _ = List.assoc Sym.equal inst.fn sigma.function_definitions in
            match List.assoc Sym.equal inst.fn declarations with
-           | _, _, Decl_function (_, (qual, ret), cts, _, _, _) ->
-             ((qual, ret), List.combine xs (List.map (fun (_, ct, _) -> ct) cts))
+           | ( _,
+               _,
+               Decl_function
+                 { fdecl_return = ret;
+                   fdecl_params =
+                     FunParams_prototype (cts, _) | FunParams_no_prototype cts;
+                   _
+                 } ) ->
+             ( (CF.Ctype.no_qualifiers, ret),
+               List.combine xs (List.map (fun (_, ct, _) -> ct) cts) )
            | _ ->
              failwith
                (String.concat
@@ -544,7 +552,13 @@ let needs_enum_hack
       (inst : Fulminate.Extract.instrumentation)
   =
   match List.assoc Sym.equal inst.fn sigma.declarations with
-  | loc, _, Decl_function (_, (_, ret_ct), cts, _, _, _) ->
+  | ( loc,
+      _,
+      Decl_function
+        { fdecl_return = ret_ct;
+          fdecl_params = FunParams_prototype (cts, _) | FunParams_no_prototype cts;
+          _
+        } ) ->
     if
       List.exists
         (fun (_, ct, _) ->

@@ -2392,17 +2392,21 @@ module Make (AD : Domain.T) = struct
     in
     let decl : A.declaration =
       A.Decl_function
-        ( false,
-          (C.no_qualifiers, ct_ret),
-          (List.map (fun (_, bt) -> (C.no_qualifiers, bt_to_ctype bt, false)) gr.iargs
-           @
-           if gr.recursive then
-             [ (C.no_qualifiers, C.mk_ctype_integer Size_t, false) ]
-           else
-             []),
-          false,
-          false,
-          false )
+        { fdecl_return = ct_ret;
+          fdecl_params =
+            FunParams_prototype
+              ( (List.map
+                   (fun (_, bt) -> (C.no_qualifiers, bt_to_ctype bt, false))
+                   gr.iargs
+                 @
+                 if gr.recursive then
+                   [ (C.no_qualifiers, C.mk_ctype_integer Size_t, false) ]
+                 else
+                   []),
+                false );
+          fdecl_is_inline = false;
+          fdecl_is_Noreturn = false
+        }
     in
     let sigma_decl : A.sigma_declaration = (name, (loc, CF.Annot.Attrs [], decl)) in
     let s_timing =

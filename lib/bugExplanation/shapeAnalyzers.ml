@@ -91,12 +91,13 @@ let compile_sct (sct : Sctypes.t)
       ( Locations.other __LOC__,
         CF.Annot.Attrs [],
         A.Decl_function
-          ( false,
-            (C.no_qualifiers, CtA.bt_to_ail_ctype bt),
-            [ cn_pointer_sct; cn_pointer_sct; cn_size_t_sct ],
-            false,
-            false,
-            false ) ) )
+          { fdecl_return = CtA.bt_to_ail_ctype bt;
+            fdecl_params =
+              FunParams_prototype
+                ([ cn_pointer_sct; cn_pointer_sct; cn_size_t_sct ], false);
+            fdecl_is_inline = false;
+            fdecl_is_Noreturn = false
+          } ) )
   in
   let def =
     ( fsym,
@@ -331,7 +332,11 @@ let compile_pred
         CF.Annot.Attrs [],
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   let def =
     ( fsym,
@@ -362,7 +367,12 @@ let compile_spec
   in
   let args =
     match List.assoc Sym.equal sym sigma.declarations with
-    | _, _, Decl_function (_, _, args, _, _, _) ->
+    | ( _,
+        _,
+        Decl_function
+          { fdecl_params = FunParams_prototype (args, _) | FunParams_no_prototype args;
+            _
+          } ) ->
       let arg_names = AT.get_computational at in
       let arg_cts = List.map (fun (_, ct, _) -> ct) args in
       List.map (fun ((x, bt), ct) -> (x, (bt, ct))) (List.combine arg_names arg_cts)
@@ -405,12 +415,13 @@ let compile_spec
       ( Locations.other __LOC__,
         Attrs [],
         Decl_function
-          ( false,
-            (C.no_qualifiers, C.void),
-            List.map (fun (_, (_, ct)) -> (C.no_qualifiers, ct, false)) args,
-            false,
-            false,
-            false ) ) )
+          { fdecl_return = C.void;
+            fdecl_params =
+              FunParams_prototype
+                (List.map (fun (_, (_, ct)) -> (C.no_qualifiers, ct, false)) args, false);
+            fdecl_is_inline = false;
+            fdecl_is_Noreturn = false
+          } ) )
   in
   let def : CF.GenTypes.genTypeCategory A.sigma_function_definition =
     ( fsym,

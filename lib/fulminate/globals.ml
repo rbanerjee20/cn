@@ -12,12 +12,11 @@ let getter filename (sym : Sym.t) (sct : Sctypes.t)
         ( Locations.other __LOC__,
           CF.Annot.Attrs [],
           A.Decl_function
-            ( false,
-              (C.no_qualifiers, C.mk_ctype_pointer C.no_qualifiers ct),
-              [],
-              false,
-              false,
-              false ) ) ),
+            { fdecl_return = C.mk_ctype_pointer C.no_qualifiers ct;
+              fdecl_params = FunParams_prototype ([], false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            } ) ),
       ( fsym,
         ( Locations.other __LOC__,
           0,
@@ -45,15 +44,17 @@ let setter filename (sym : Sym.t) (sct : Sctypes.t)
         ( Locations.other __LOC__,
           CF.Annot.Attrs [],
           A.Decl_function
-            ( false,
-              (C.no_qualifiers, C.void),
-              [ ( { C.no_qualifiers with const = true },
-                  C.mk_ctype_pointer C.no_qualifiers ct,
-                  false )
-              ],
-              false,
-              false,
-              false ) ) ),
+            { fdecl_return = C.void;
+              fdecl_params =
+                FunParams_prototype
+                  ( [ ( { C.no_qualifiers with const = true },
+                        C.mk_ctype_pointer C.no_qualifiers ct,
+                        false )
+                    ],
+                    false );
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            } ) ),
       ( fsym,
         ( Locations.other __LOC__,
           0,

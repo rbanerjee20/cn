@@ -33,7 +33,8 @@ let of_instrumentation
   let kind =
     let _, _, decl = List.assoc Sym.equal inst.fn sigma.declarations in
     match decl with
-    | Decl_function (_, _, args, _, _, _)
+    | Decl_function
+        { fdecl_params = FunParams_prototype (args, _) | FunParams_no_prototype args; _ }
       when List.is_empty args
            && Sym.Set.is_empty
                 (LAT.free_vars

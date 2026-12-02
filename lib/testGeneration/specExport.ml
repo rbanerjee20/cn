@@ -687,7 +687,15 @@ let c_signature sigma (fn : Sym.t) : (string * Sctypes.t) list * Sctypes.t =
   let open Cerb_frontend in
   let decl = List.assoc_opt Sym.equal fn sigma.AilSyntax.declarations in
   match decl with
-  | Some (_, _, AilSyntax.Decl_function (_, (_, ret_ct), arg_cts, _, _, _)) ->
+  | Some
+      ( _,
+        _,
+        AilSyntax.Decl_function
+          { AilSyntax.fdecl_return = ret_ct;
+            fdecl_params =
+              FunParams_prototype (arg_cts, _) | FunParams_no_prototype arg_cts;
+            _
+          } ) ->
     let names =
       match List.assoc_opt Sym.equal fn sigma.AilSyntax.function_definitions with
       | Some (_, _, _, param_names, _) -> List.map param_name param_names

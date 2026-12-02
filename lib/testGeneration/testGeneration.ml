@@ -294,10 +294,11 @@ let compile_test_file
       let declarations =
         [ ( fsym,
             match List.assoc Sym.equal test.fn sigma.A.declarations with
-            | _, _, A.Decl_function (_, ret_ct, args_ct, _, _, _) ->
+            | _, _, A.Decl_function fdecl ->
               ( Locations.other __LOC__,
                 CF.Annot.Attrs [],
-                A.Decl_function (false, ret_ct, args_ct, false, false, false) )
+                A.Decl_function
+                  { fdecl with fdecl_is_inline = false; fdecl_is_Noreturn = false } )
             | _ -> failwith __LOC__ )
         ]
       in
@@ -428,7 +429,13 @@ let needs_enum_hack
       (inst : FExtract.instrumentation)
   =
   match List.assoc Sym.equal inst.fn sigma.declarations with
-  | loc, _, Decl_function (_, (_, ret_ct), cts, _, _, _) ->
+  | ( loc,
+      _,
+      Decl_function
+        { fdecl_return = ret_ct;
+          fdecl_params = FunParams_prototype (cts, _) | FunParams_no_prototype cts;
+          _
+        } ) ->
     if
       List.exists
         (fun (_, ct, _) ->

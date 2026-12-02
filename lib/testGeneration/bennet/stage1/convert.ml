@@ -424,7 +424,15 @@ module Make (AD : Domain.T) = struct
             ( List.assoc_opt Sym.equal test.fn sigma.declarations,
               List.assoc_opt Sym.equal test.fn sigma.function_definitions )
           with
-          | ( Some (_, _, A.Decl_function (_, _, arg_ctypes, _, _, _)),
+          | ( Some
+                ( _,
+                  _,
+                  A.Decl_function
+                    { A.fdecl_params =
+                        ( FunParams_prototype (arg_ctypes, _)
+                        | FunParams_no_prototype arg_ctypes );
+                      _
+                    } ),
               Some (_, _, _, param_names, _) ) ->
             List.combine param_names arg_ctypes
             |> List.map (fun (param_name, (_, ctype, _)) -> (param_name, ctype))

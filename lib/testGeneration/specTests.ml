@@ -117,7 +117,11 @@ let compile_random_test_case
   let args =
     let _, _, _, xs, _ = List.assoc Sym.equal fn sigma.function_definitions in
     match List.assoc Sym.equal fn sigma.declarations with
-    | _, _, Decl_function (_, _, cts, _, _, _) ->
+    | ( _,
+        _,
+        Decl_function
+          { fdecl_params = FunParams_prototype (cts, _) | FunParams_no_prototype cts; _ }
+      ) ->
       List.combine xs (List.map (fun (_, ct, _) -> ct) cts)
     | _ ->
       failwith

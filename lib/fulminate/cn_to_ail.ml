@@ -924,7 +924,11 @@ let generate_get_or_put_ownership_function ~without_ownership_checking ctype
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -1714,7 +1718,11 @@ let generate_map_get sym =
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -1947,7 +1955,11 @@ let generate_datatype_equality_function (env : env) (cn_datatype : _ cn_datatype
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -1992,7 +2004,11 @@ let generate_map_set sym =
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, map_ctype), param_types, false, false, false)) ) )
+            { fdecl_return = map_ctype;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   let def =
     ( fn_sym,
@@ -2120,8 +2136,13 @@ let generate_datatype_default_function (cn_datatype : _ cn_datatype) =
     ( fn_sym,
       ( Cerb_location.unknown,
         empty_attributes,
-        A.(Decl_function (false, (C.no_qualifiers, ret_type), [], false, false, false)) )
-    )
+        A.(
+          Decl_function
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype ([], false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -2218,12 +2239,11 @@ let generate_struct_equality_function
           empty_attributes,
           A.(
             Decl_function
-              ( false,
-                (C.no_qualifiers, ret_type),
-                [ param_type; param_type ],
-                false,
-                false,
-                false )) ) )
+              { fdecl_return = ret_type;
+                fdecl_params = FunParams_prototype ([ param_type; param_type ], false);
+                fdecl_is_inline = false;
+                fdecl_is_Noreturn = false
+              }) ) )
     in
     (* Generating function definition *)
     let def =
@@ -2289,8 +2309,13 @@ let generate_struct_default_function
       ( fn_sym,
         ( Cerb_location.unknown,
           empty_attributes,
-          A.(Decl_function (false, (C.no_qualifiers, ret_type), [], false, false, false))
-        ) )
+          A.(
+            Decl_function
+              { fdecl_return = ret_type;
+                fdecl_params = FunParams_prototype ([], false);
+                fdecl_is_inline = false;
+                fdecl_is_Noreturn = false
+              }) ) )
     in
     (* Generating function definition *)
     let def =
@@ -2389,8 +2414,11 @@ let generate_struct_conversion_to_function
           empty_attributes,
           A.(
             Decl_function
-              (false, (C.no_qualifiers, ret_type), [ param_type ], false, false, false))
-        ) )
+              { fdecl_return = ret_type;
+                fdecl_params = FunParams_prototype ([ param_type ], false);
+                fdecl_is_inline = false;
+                fdecl_is_Noreturn = false
+              }) ) )
     in
     (* Generating function definition *)
     let def =
@@ -2471,8 +2499,11 @@ let generate_struct_conversion_from_function
           empty_attributes,
           A.(
             Decl_function
-              (false, (C.no_qualifiers, struct_ctype), [ param_type ], false, false, false))
-        ) )
+              { fdecl_return = struct_ctype;
+                fdecl_params = FunParams_prototype ([ param_type ], false);
+                fdecl_is_inline = false;
+                fdecl_is_Noreturn = false
+              }) ) )
     in
     (* Generating function definition *)
     let def =
@@ -2554,12 +2585,11 @@ let generate_record_equality_function (sym, (members : BT.member_types))
         empty_attributes,
         A.(
           Decl_function
-            ( false,
-              (C.no_qualifiers, ret_type),
-              [ param_type; param_type ],
-              false,
-              false,
-              false )) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype ([ param_type; param_type ], false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -2613,8 +2643,13 @@ let generate_record_default_function _dts (sym, (members : BT.member_types))
     ( fn_sym,
       ( Cerb_location.unknown,
         empty_attributes,
-        A.(Decl_function (false, (C.no_qualifiers, ret_type), [], false, false, false)) )
-    )
+        A.(
+          Decl_function
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype ([], false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -3378,7 +3413,11 @@ let cn_to_ail_function
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let generate_fun_def (bs, ss) =
@@ -3532,7 +3571,11 @@ let cn_to_ail_predicate
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -4622,7 +4665,11 @@ let cn_to_ail_lemma env preds (sym, (loc, lemmat)) =
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -4741,7 +4788,11 @@ let generate_assume_ownership_function ~without_ownership_checking ctype
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -5146,7 +5197,11 @@ let cn_to_ail_assume_predicate
         empty_attributes,
         A.(
           Decl_function
-            (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+            { fdecl_return = ret_type;
+              fdecl_params = FunParams_prototype (param_types, false);
+              fdecl_is_inline = false;
+              fdecl_is_Noreturn = false
+            }) ) )
   in
   (* Generating function definition *)
   let def =
@@ -5249,12 +5304,13 @@ let cn_to_ail_assume_pre env sym args preds without_ownership_checking lat
       ( Locations.other __LOC__,
         Attrs [],
         Decl_function
-          ( false,
-            (C.no_qualifiers, C.void),
-            List.map (fun (_, (_, ct)) -> (C.no_qualifiers, ct, false)) args,
-            false,
-            false,
-            false ) ) )
+          { fdecl_return = C.void;
+            fdecl_params =
+              FunParams_prototype
+                (List.map (fun (_, (_, ct)) -> (C.no_qualifiers, ct, false)) args, false);
+            fdecl_is_inline = false;
+            fdecl_is_Noreturn = false
+          } ) )
   in
   let def : CF.GenTypes.genTypeCategory A.sigma_function_definition =
     ( fsym,
