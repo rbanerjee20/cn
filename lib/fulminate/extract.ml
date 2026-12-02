@@ -179,7 +179,7 @@ let ghost_args_and_their_call_locs prog5 =
   let exprs_of_mucore prog5 =
     let maybe_expr_of_label_def ld =
       match ld with
-      | To_inline _ -> None
+      | To_inline (_, _, _, _, expr) -> Some expr
       | Return _ -> None
       | Loop (_, arguments, _, _) ->
         let expr = param_of_arguments arguments in
@@ -222,7 +222,12 @@ let ghost_args_and_their_call_locs prog5 =
       let ghost_args =
         match ghost_args_opt with Some (_, ghost_args) -> ghost_args | None -> []
       in
-      acc := (loc, returns_void, ghost_args) :: !acc
+      (* A call is in the body of every label it follows *)
+      let same_call (loc', _, _) =
+        Utils.is_sub_location loc loc' && Utils.is_sub_location loc' loc
+      in
+      if not (List.exists same_call !acc) then
+        acc := (loc, returns_void, ghost_args) :: !acc
     | Eproc _ -> ()
     | Elet (_, _, e) -> aux_expr e
     | Eunseq es -> List.iter aux_expr es
