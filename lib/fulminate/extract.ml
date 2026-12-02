@@ -206,7 +206,7 @@ let ghost_args_and_their_call_locs prog5 =
     List.flatten exprs
   in
   let exprs = exprs_of_mucore prog5 in
-  let acc = ref [] in
+  let acc = ref CStatements.LocMap.empty in
   let rec aux_expr (Mucore.Expr (loc, _, _, e_)) =
     match e_ with
     | Epure _ -> ()
@@ -222,12 +222,8 @@ let ghost_args_and_their_call_locs prog5 =
       let ghost_args =
         match ghost_args_opt with Some (_, ghost_args) -> ghost_args | None -> []
       in
-      (* A call is in the body of every label it follows *)
-      let same_call (loc', _, _) =
-        Utils.is_sub_location loc loc' && Utils.is_sub_location loc' loc
-      in
-      if not (List.exists same_call !acc) then
-        acc := (loc, returns_void, ghost_args) :: !acc
+      (* A call is in the body of every label it follows: keep one entry per location *)
+      acc := CStatements.LocMap.add loc (returns_void, ghost_args) !acc
     | Eproc _ -> ()
     | Elet (_, _, e) -> aux_expr e
     | Eunseq es -> List.iter aux_expr es
@@ -246,4 +242,6 @@ let ghost_args_and_their_call_locs prog5 =
     | CN_progs (_, _) -> ()
   in
   List.iter aux_expr exprs;
-  !acc
+  List.map
+    (fun (loc, (returns_void, ghost_args)) -> (loc, returns_void, ghost_args))
+    (CStatements.LocMap.bindings !acc)
