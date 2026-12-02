@@ -44,7 +44,7 @@ val generate_c_datatypes
 val generate_ghost_enum : unit Mucore.file -> string
 
 val order_ail_tag_definitions
-  :  (Symbol.sym * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) list ->
+  :  Ctype.tag_definitions ->
   (Symbol.sym * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) list
 
 val generate_c_tag_def_strs
@@ -57,7 +57,9 @@ val generate_c_tag_decl_strs
        list ->
   string list
 
-val generate_cn_versions_of_structs : AilSyntax.sigma_tag_definition list -> string
+val generate_cn_versions_of_structs
+  :  (Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) list ->
+  string
 
 val generate_c_functions
   :  accept_uninterp:bool ->
@@ -112,5 +114,5 @@ val generate_fn_call_ghost_args_injs
   (Cerb_location.t * string list) list
 
 val generate_tag_definition_injs
-  :  AilSyntax.sigma_tag_definition list ->
+  :  Ctype.tag_definitions ->
   (Cerb_location.t * string list) list

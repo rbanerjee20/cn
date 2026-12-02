@@ -1730,7 +1730,8 @@ let generate_map_get sym =
 
 
 let cn_to_ail_datatype ?(first = false) (cn_datatype : _ cn_datatype)
-  : Locations.t * A.sigma_tag_definition list
+  : Locations.t
+    * (Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition)) list
   =
   let enum_sym = generate_sym_with_suffix cn_datatype.cn_dt_name in
   let constructor_syms = List.map fst cn_datatype.cn_dt_cases in
@@ -2146,7 +2147,8 @@ let generate_datatype_default_function (cn_datatype : _ cn_datatype) =
 (* STRUCTS *)
 let generate_struct_equality_function
       ?(is_record = false)
-      ((sym, (_, _, tag_def)) : A.sigma_tag_definition)
+      ((sym, (_, _, tag_def)) :
+        Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition))
   : (A.sigma_declaration * 'a A.sigma_function_definition) list
   =
   match tag_def with
@@ -2242,7 +2244,8 @@ let generate_struct_equality_function
 
 let generate_struct_default_function
       ?(is_record = false)
-      ((sym, (_loc, _attrs, tag_def)) : A.sigma_tag_definition)
+      ((sym, (_loc, _attrs, tag_def)) :
+        Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition))
   : (A.sigma_declaration * CF.GenTypes.genTypeCategory A.sigma_function_definition) list
   =
   match tag_def with
@@ -2307,7 +2310,9 @@ let generate_struct_default_function
   | C.UnionDef _ -> []
 
 
-let generate_struct_map_get ((sym, (_loc, _attrs, tag_def)) : A.sigma_tag_definition)
+let generate_struct_map_get
+      ((sym, (_loc, _attrs, tag_def)) :
+        Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition))
   : (A.sigma_declaration * CF.GenTypes.genTypeCategory A.sigma_function_definition) list
   =
   match tag_def with
@@ -2317,7 +2322,9 @@ let generate_struct_map_get ((sym, (_loc, _attrs, tag_def)) : A.sigma_tag_defini
   | C.UnionDef _ -> []
 
 
-let generate_struct_map_set ((sym, (_loc, _attrs, tag_def)) : A.sigma_tag_definition)
+let generate_struct_map_set
+      ((sym, (_loc, _attrs, tag_def)) :
+        Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition))
   : (A.sigma_declaration * CF.GenTypes.genTypeCategory A.sigma_function_definition) list
   =
   match tag_def with
@@ -2340,7 +2347,8 @@ let transform_if_union (_bt, sct) ail_expr =
 
 
 let generate_struct_conversion_to_function
-      ((sym, (_loc, _attrs, tag_def)) : A.sigma_tag_definition)
+      ((sym, (_loc, _attrs, tag_def)) :
+        Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition))
   : (A.sigma_declaration * 'a A.sigma_function_definition) list
   =
   match tag_def with
@@ -2403,7 +2411,8 @@ let generate_struct_conversion_to_function
 
 
 let generate_struct_conversion_from_function
-      ((sym, (_loc, _attrs, tag_def)) : A.sigma_tag_definition)
+      ((sym, (_loc, _attrs, tag_def)) :
+        Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition))
   : (A.sigma_declaration * 'a A.sigma_function_definition) list
   =
   match tag_def with
@@ -2626,8 +2635,10 @@ let generate_record_default_function _dts (sym, (members : BT.member_types))
 
 let generate_record_map_get (sym, _) = generate_map_get sym
 
-let cn_to_ail_struct ((sym, (loc, attrs, tag_def)) : A.sigma_tag_definition)
-  : A.sigma_tag_definition list
+let cn_to_ail_struct
+      ((sym, (loc, attrs, tag_def)) :
+        Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition))
+  : (Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition)) list
   =
   match tag_def with
   | C.StructDef (members, opt) ->
@@ -3338,7 +3349,7 @@ let cn_to_ail_function
       (cn_functions : A.sigma_cn_function list)
   : ((Locations.t * A.sigma_declaration)
     * CF.GenTypes.genTypeCategory A.sigma_function_definition option)
-    * A.sigma_tag_definition option
+    * (Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition)) option
   =
   let ret_type = bt_to_ail_ctype lf_def.return_bt in
   let ail_record_opt = generate_record_opt fn_sym lf_def.return_bt in
@@ -3561,7 +3572,7 @@ let cn_to_ail_predicates ~accept_uninterp env preds cn_preds without_ownership_c
   : ((Locations.t * A.sigma_declaration)
     * CF.GenTypes.genTypeCategory A.sigma_function_definition)
       list
-    * A.sigma_tag_definition option list
+    * (Sym.t * (Cerb_location.t * CF.Annot.attributes * C.tag_definition)) option list
   =
   List.split
     (List.map

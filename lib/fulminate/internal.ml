@@ -473,17 +473,16 @@ module TagDefs = struct
     sccs
 end
 
-let order_ail_tag_definitions tag_defs =
+let order_ail_tag_definitions (tag_defs : C.tag_definitions) =
   (* Dependency analysis and ordering *)
-  let struct_sym_map = ref Sym.Map.empty in
-  List.iter
-    (fun (sym, tag_def) -> struct_sym_map := Sym.Map.add sym tag_def !struct_sym_map)
-    tag_defs;
-  let ordered_syms = List.concat (TagDefs.tag_def_order !struct_sym_map) in
+  let struct_sym_map =
+    Pmap.fold (fun sym tag_def map -> Sym.Map.add sym tag_def map) tag_defs Sym.Map.empty
+  in
+  let ordered_syms = List.concat (TagDefs.tag_def_order struct_sym_map) in
   let ordered_tag_defs =
     List.map
       (fun sym ->
-         let tag_def_triple = Sym.Map.find sym !struct_sym_map in
+         let tag_def_triple = Sym.Map.find sym struct_sym_map in
          (sym, tag_def_triple))
       ordered_syms
   in
@@ -750,24 +749,21 @@ let generate_conversion_and_equality_functions
       env
       (sigm : CF.GenTypes.genTypeCategory CF.AilSyntax.sigma)
   =
+  let tag_defs = Pmap.bindings_list sigm.tag_definitions in
   let struct_conversion_funs =
-    List.map Cn_to_ail.generate_struct_conversion_to_function sigm.tag_definitions
-    @ List.map Cn_to_ail.generate_struct_conversion_from_function sigm.tag_definitions
+    List.map Cn_to_ail.generate_struct_conversion_to_function tag_defs
+    @ List.map Cn_to_ail.generate_struct_conversion_from_function tag_defs
   in
   let struct_equality_funs =
-    List.map Cn_to_ail.generate_struct_equality_function sigm.tag_definitions
+    List.map Cn_to_ail.generate_struct_equality_function tag_defs
   in
   let datatype_equality_funs =
     List.map (Cn_to_ail.generate_datatype_equality_function env) sigm.cn_datatypes
   in
-  let struct_map_get_funs =
-    List.map Cn_to_ail.generate_struct_map_get sigm.tag_definitions
-  in
-  let struct_map_set_funs =
-    List.map Cn_to_ail.generate_struct_map_set sigm.tag_definitions
-  in
+  let struct_map_get_funs = List.map Cn_to_ail.generate_struct_map_get tag_defs in
+  let struct_map_set_funs = List.map Cn_to_ail.generate_struct_map_set tag_defs in
   let struct_default_funs =
-    List.map Cn_to_ail.generate_struct_default_function sigm.tag_definitions
+    List.map Cn_to_ail.generate_struct_default_function tag_defs
   in
   let datatype_map_get_funs =
     List.map Cn_to_ail.generate_datatype_map_get sigm.cn_datatypes
@@ -907,7 +903,8 @@ let generate_global_assignments
 
 
 (* Needed for handling typedef definitions *)
-let generate_tag_definition_injs (tag_defs : CF.AilSyntax.sigma_tag_definition list) =
+let generate_tag_definition_injs (tag_defs : C.tag_definitions) =
+  let tag_defs = Pmap.bindings_list tag_defs in
   let tag_defs' = ref [] in
   List.iter
     (fun ((sym, (loc, _, _)) as tag_def) ->

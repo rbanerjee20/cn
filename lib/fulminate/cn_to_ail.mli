@@ -119,46 +119,49 @@ val generate_datatype_default_function
     list
 
 val generate_struct_conversion_to_function
-  :  AilSyntax.sigma_tag_definition ->
+  :  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition) ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list
 
 val generate_struct_conversion_from_function
-  :  AilSyntax.sigma_tag_definition ->
+  :  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition) ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list
 
 val generate_struct_equality_function
   :  ?is_record:bool ->
-  AilSyntax.sigma_tag_definition ->
+  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition) ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list
 
 val generate_struct_map_get
-  :  AilSyntax.sigma_tag_definition ->
+  :  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition) ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list
 
 val generate_struct_map_set
-  :  AilSyntax.sigma_tag_definition ->
+  :  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition) ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list
 
 val generate_struct_default_function
   :  ?is_record:bool ->
-  AilSyntax.sigma_tag_definition ->
+  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition) ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list
 
 val generate_record_tag : Sym.t -> BaseTypes.t -> Sym.t option
 
-val generate_record_opt : Sym.t -> BaseTypes.t -> AilSyntax.sigma_tag_definition option
+val generate_record_opt
+  :  Sym.t ->
+  BaseTypes.t ->
+  (Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) option
 
 val generate_record_equality_function
   :  Sym.t * BaseTypes.member_types ->
@@ -196,17 +199,17 @@ val cn_to_ail_logical_constraint
   * GenTypes.genTypeCategory AilSyntax.expression
 
 val cn_to_ail_struct
-  :  AilSyntax.sigma_tag_definition ->
-  AilSyntax.sigma_tag_definition list
+  :  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition) ->
+  (Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) list
 
 val cn_to_ail_datatype
   :  ?first:bool ->
   AilSyntax.sigma_cn_datatype ->
-  Locations.t * AilSyntax.sigma_tag_definition list
+  Locations.t * (Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) list
 
 val cn_to_ail_records
   :  (MembersKey.t * Symbol.sym) list ->
-  AilSyntax.sigma_tag_definition list
+  (Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) list
 
 val cn_to_ail_function_ignore : Sym.t -> bool
 
@@ -217,7 +220,7 @@ val cn_to_ail_function
   AilSyntax.sigma_cn_function list ->
   ((Locations.t * AilSyntax.sigma_declaration)
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition option)
-  * AilSyntax.sigma_tag_definition option
+  * (Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) option
 
 val cn_to_ail_predicates
   :  accept_uninterp:bool ->
@@ -228,7 +231,7 @@ val cn_to_ail_predicates
   ((Locations.t * AilSyntax.sigma_declaration)
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list
-  * AilSyntax.sigma_tag_definition option list
+  * (Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)) option list
 
 val cn_to_ail_lemmas
   :  env ->
@@ -275,7 +278,7 @@ val cn_to_ail_assume_pre
 val cn_to_ail_ghost_enum
   :  unit BaseTypes.t_gen list list ->
   Terms.Normal.t Cnprog.t list list ->
-  AilSyntax.sigma_tag_definition
+  Sym.t * (Cerb_location.t * Annot.attributes * Ctype.tag_definition)
 
 val cn_to_ail_cnprog_ghost_args
   :  env ->
