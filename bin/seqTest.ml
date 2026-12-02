@@ -7,8 +7,7 @@ let run_seq_tests
         filename
       cc
       macros
-      permissive
-      lexicon
+      std
       incl_dirs
       incl_files
       debug_level
@@ -53,8 +52,7 @@ let run_seq_tests
     ~filename
     ~cc
     ~macros:(("__CN_SEQ_TEST", None) :: ("__CN_INSTRUMENT", None) :: macros)
-    ~permissive
-    ~lexicon
+    ~std
     ~incl_dirs
     ~incl_files
     ~csv_times
@@ -174,8 +172,7 @@ let cmd =
     $ Common.Flags.file
     $ Common.Flags.cc
     $ Common.Flags.macros
-    $ Common.Flags.permissive
-    $ Common.Flags.lexicon
+    $ Common.Flags.std
     $ Common.Flags.incl_dirs
     $ Common.Flags.incl_files
     $ Common.Flags.debug_level

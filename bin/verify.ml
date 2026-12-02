@@ -6,8 +6,7 @@ let verify
       filename
       cc
       macros
-      permissive
-      lexicon
+      std
       incl_dirs
       incl_files
       loc_pp
@@ -86,8 +85,7 @@ let verify
     ~filename
     ~cc
     ~macros:(("__CN_VERIFY", None) :: macros)
-    ~permissive
-    ~lexicon
+    ~std
     ~incl_dirs
     ~incl_files
     ~coq_export_file
@@ -323,8 +321,7 @@ let verify_t : unit Term.t =
   $ Common.Flags.file
   $ Common.Flags.cc
   $ Common.Flags.macros
-  $ Common.Flags.permissive
-  $ Common.Flags.lexicon
+  $ Common.Flags.std
   $ Common.Flags.incl_dirs
   $ Common.Flags.incl_files
   $ Common.Flags.loc_pp

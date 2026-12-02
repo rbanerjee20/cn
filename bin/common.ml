@@ -27,8 +27,7 @@ let print_log_file =
 let frontend
       ~cc
       ~macros
-      ~permissive
-      ~lexicon
+      ~std
       ~incl_dirs
       ~incl_files
       ~astprints
@@ -47,18 +46,15 @@ let frontend
      @ if magic_comment_char_dollar then [ "magic_comment_char_dollar" ] else []);
   Cerb_diagnostic.(init ~verbosity:Basic) ();
   let cerb_conf =
-    mk_config
+    mk_config_with_profile
       ~backend_name:"Cn"
       ~agnostic:false
-      ~permissive
-      ~lexicon
+      ~profile:std
       ~asm_keyword:true
       ~cerb_keywords:true
       ~cerb_builtins:true
       ~ignore_bitfields:false
       ~allow_distinct_ptr_types_comparison:true
-      ~allow_void_ptr_arithmetic:true
-      ~allow_void_return:true
       ~execution_mode:None
       ~concurrency:false
       ~do_stepping:false
@@ -150,8 +146,7 @@ let with_well_formedness_check
       ~cc
       ~filename
       ~macros
-      ~permissive
-      ~lexicon
+      ~std
       ~incl_dirs
       ~incl_files
       ~coq_export_file
@@ -181,8 +176,7 @@ let with_well_formedness_check
       (frontend
          ~cc
          ~macros
-         ~permissive
-         ~lexicon
+         ~std
          ~incl_dirs
          ~incl_files
          ~astprints
@@ -401,20 +395,15 @@ module Flags = struct
       & info ~docs:s_cn [ "D"; "define-macro" ] ~docv:"NAME[=VALUE]" ~doc)
 
 
-  let permissive =
-    let doc = "Enable permissive mode in Cerberus frontend" in
-    Arg.(value & flag & info ~docs:s_cn [ "permissive" ] ~doc)
-
-
-  let lexicon =
-    let doc = "Select C lexicon (c11 | gnu11 | c23 | gnu23)." in
+  let std =
+    let doc =
+      "Select the dialect of C (c11 | gnu11 | c23 | gnu23): the lexicon, and the \
+       language features and extensions that are accepted."
+    in
     Arg.(
       value
-      & opt
-          (enum
-             [ ("c11", CF.Config.C11); ("gnu11", GNU11); ("c23", C23); ("gnu23", GNU23) ])
-          GNU11
-      & info ~docs:s_cn [ "lexicon" ] ~doc)
+      & opt (enum Profile.names) Profile.gnu11
+      & info ~docs:s_cn [ "std" ] ~docv:"STD" ~doc)
 
 
   let incl_dirs =
