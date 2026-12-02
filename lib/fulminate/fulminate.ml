@@ -128,9 +128,6 @@ let collect_memory_accesses (_, sigm) =
     | AilEcall (e, es) ->
       aux_expr e env;
       List.iter (fun e -> aux_expr e env) es
-    | AilEgeneric (e, _, gas) ->
-      aux_expr e env;
-      List.iter (function AilGAtype (_, _, e) | AilGAdefault e -> aux_expr e env) gas
     | AilEarray (_, _, xs) ->
       List.iter (function None -> () | Some e -> aux_expr e env) xs
     | AilEstruct (_, xs) ->
@@ -310,11 +307,6 @@ let contains_compound_literal s =
       aux_expr e1 || aux_expr e2
     | AilEcond (e1, Some e2, e3) -> aux_expr e1 || aux_expr e2 || aux_expr e3
     | AilEcall (e, es) -> aux_expr e || List.fold_left ( || ) false (List.map aux_expr es)
-    | AilEgeneric (e, _, gas) ->
-      let bs =
-        List.map (function A.AilGAtype (_, _, e) | AilGAdefault e -> aux_expr e) gas
-      in
-      aux_expr e || List.fold_left ( || ) false bs
     | AilEarray (_, _, xs) ->
       let bs = List.map (function None -> false | Some e -> aux_expr e) xs in
       List.fold_left ( || ) false bs
@@ -409,11 +401,6 @@ let gen_single_stat_control_flow_injs statement =
       aux_expr e1 @ aux_expr e2
     | AilEcond (e1, Some e2, e3) -> aux_expr e1 @ aux_expr e2 @ aux_expr e3
     | AilEcall (e, es) -> aux_expr e @ List.concat (List.map aux_expr es)
-    | AilEgeneric (e, _, gas) ->
-      let injs =
-        List.map (function A.AilGAtype (_, _, e) | AilGAdefault e -> aux_expr e) gas
-      in
-      aux_expr e @ List.concat injs
     | AilEarray (_, _, xs) ->
       let injs = List.map (function None -> [] | Some e -> aux_expr e) xs in
       List.concat injs

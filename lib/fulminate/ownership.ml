@@ -616,12 +616,6 @@ let get_c_block_entry_exit_injs_aux ~contains_user_spec cerb_conf bindings s =
       let injs = aux_expr e in
       let injs' = List.map aux_expr es in
       concat_block_local_injs [ injs; concat_block_local_injs injs' ]
-    | AilEgeneric (e, _, gas) ->
-      let injs = aux_expr e in
-      let injs' =
-        List.map (function A.AilGAtype (_, _, e) | AilGAdefault e -> aux_expr e) gas
-      in
-      concat_block_local_injs [ injs; concat_block_local_injs injs' ]
     | AilEarray (_, _, xs) ->
       concat_block_local_injs
         (List.map (function None -> empty_block_local_injs | Some e -> aux_expr e) xs)
