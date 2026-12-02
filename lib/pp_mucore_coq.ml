@@ -132,13 +132,6 @@ let pp_option pp_elem = function
 let pp_undefined_behaviour = function
   | Undefined.DUMMY str -> pp_constructor "DUMMY" [ pp_string str ]
   | Undefined.UB_unspecified_lvalue -> pp_constructor0 "UB_unspecified_lvalue"
-  | Undefined.UB_std_omission om ->
-    pp_constructor
-      "UB_std_omission"
-      [ (match om with
-         | UB_OMIT_memcpy_non_object -> pp_constructor0 "UB_OMIT_memcpy_non_object"
-         | UB_OMIT_memcpy_out_of_bound -> pp_constructor0 "UB_OMIT_memcpy_out_of_bound")
-      ]
   | Undefined.Invalid_format str -> pp_constructor "Invalid_format" [ pp_string str ]
   | Undefined.UB_CERB004_unspecified ctx ->
     pp_constructor
@@ -166,9 +159,12 @@ let pp_undefined_behaviour = function
   | UB003 -> pp_constructor0 "UB003"
   | UB004a_incorrect_main_return_type ->
     pp_constructor0 "UB004a_incorrect_main_return_type"
-  | UB004b_incorrect_main_argument1 -> pp_constructor0 "UB004b_incorrect_main_argument1"
-  | UB004c_incorrect_main_argument2 -> pp_constructor0 "UB004c_incorrect_main_argument2"
-  | UB004d_main_not_function -> pp_constructor0 "UB004d_main_not_function"
+  | UB004b_incorrect_main_parameter1 -> pp_constructor0 "UB004b_incorrect_main_parameter1"
+  | UB004c_incorrect_main_parameter2 -> pp_constructor0 "UB004c_incorrect_main_parameter2"
+  | UB004d_main_incorrect_number_of_parameters ->
+    pp_constructor0 "UB004d_main_incorrect_number_of_parameters"
+  | UB004e_main_not_function -> pp_constructor0 "UB004e_main_not_function"
+  | UB004f_main_variadic -> pp_constructor0 "UB004f_main_variadic"
   | UB005_data_race -> pp_constructor0 "UB005_data_race"
   | UB006 -> pp_constructor0 "UB006"
   | UB007 -> pp_constructor0 "UB007"
@@ -211,8 +207,10 @@ let pp_undefined_behaviour = function
   | UB036_exceptional_condition -> pp_constructor0 "UB036_exceptional_condition"
   | UB037_illtyped_load -> pp_constructor0 "UB037_illtyped_load"
   | UB038_number_of_args -> pp_constructor0 "UB038_number_of_args"
-  | UB039 -> pp_constructor0 "UB039"
-  | UB040 -> pp_constructor0 "UB040"
+  | UB039_args_incompatible_with_prototype ->
+    pp_constructor0 "UB039_args_incompatible_with_prototype"
+  | UB040_args_incompatible_with_params ->
+    pp_constructor0 "UB040_args_incompatible_with_params"
   | UB041_function_not_compatible -> pp_constructor0 "UB041_function_not_compatible"
   | UB042_access_atomic_structUnion_member ->
     pp_constructor0 "UB042_access_atomic_structUnion_member"
@@ -296,7 +294,7 @@ let pp_undefined_behaviour = function
   | UB097 -> pp_constructor0 "UB097"
   | UB098 -> pp_constructor0 "UB098"
   | UB099 -> pp_constructor0 "UB099"
-  | UB100 -> pp_constructor0 "UB100"
+  | UB100_memory_copy_overlap -> pp_constructor0 "UB100_memory_copy_overlap"
   | UB101 -> pp_constructor0 "UB101"
   | UB102 -> pp_constructor0 "UB102"
   | UB103 -> pp_constructor0 "UB103"
@@ -304,8 +302,12 @@ let pp_undefined_behaviour = function
   | UB105 -> pp_constructor0 "UB105"
   | UB106 -> pp_constructor0 "UB106"
   | UB107 -> pp_constructor0 "UB107"
-  | UB108 -> pp_constructor0 "UB108"
-  | UB109 -> pp_constructor0 "UB109"
+  | UB108a_invalid_library_argument_value str ->
+    pp_constructor "UB108a_invalid_library_argument_value" [ pp_string str ]
+  | UB108b_illtyped_variadic_library_argument str ->
+    pp_constructor "UB108b_illtyped_variadic_library_argument" [ pp_string str ]
+  | UB109_library_array_argument_out_of_bound str ->
+    pp_constructor "UB109_library_array_argument_out_of_bound" [ pp_string str ]
   | UB110 -> pp_constructor0 "UB110"
   | UB111_illtyped_assert -> pp_constructor0 "UB111_illtyped_assert"
   | UB112 -> pp_constructor0 "UB112"
