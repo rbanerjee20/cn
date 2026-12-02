@@ -278,7 +278,7 @@ val cn_to_ail_ghost_enum
   AilSyntax.sigma_tag_definition
 
 val cn_to_ail_ghost_frame_popped_check
-  :  unit ->
+  :  has_ghost_args:bool ->
   (AilSyntax.bindings * GenTypes.genTypeCategory AilSyntax.statement_ list)
   * (AilSyntax.bindings * GenTypes.genTypeCategory AilSyntax.statement_ list)
 

@@ -209,37 +209,29 @@ let generate_fn_call_ghost_args_injs env (prog5 : unit Mucore.file) =
   List.concat
     (List.map
        (fun (loc, returns_void, ghost_args) ->
-          let push_ghost_frame =
-            generate_ail_stat_strs
-              (Cn_to_ail.cn_to_ail_cnprog_ghost_args env ~spec_mode:None ghost_args)
+          (* f(x) -> ({ <push>; __auto_type __cn_ghost_ret = f(x); <check or pop>; __cn_ghost_ret; }) *)
+          let top_decl, popped_check =
+            Cn_to_ail.cn_to_ail_ghost_frame_popped_check
+              ~has_ghost_args:(not (List.is_empty ghost_args))
           in
-          if List.is_empty ghost_args then
-            [ ( get_start_loc loc,
-                [ "(" ] @ Utils.remove_last_semicolon push_ghost_frame @ [ ", " ] );
-              (get_end_loc loc, [ ")" ])
-            ]
-          else (
-            (* f(x) -> ({ <push>; __auto_type __cn_ghost_ret = f(x); <check popped>; __cn_ghost_ret; }) *)
-            let top_decl, popped_check =
-              Cn_to_ail.cn_to_ail_ghost_frame_popped_check ()
-            in
-            let ret_start, ret_end =
-              if returns_void then
-                ("", "")
-              else
-                ("__auto_type __cn_ghost_ret = ", "__cn_ghost_ret; ")
-            in
-            [ ( get_start_loc loc,
-                [ "({ " ]
-                @ generate_ail_stat_strs top_decl
-                @ push_ghost_frame
-                @ [ ret_start ] );
-              ( get_end_loc loc,
-                [ String.concat
-                    ""
-                    ([ "; " ] @ generate_ail_stat_strs popped_check @ [ ret_end; "})" ])
-                ] )
-            ]))
+          let ret_start, ret_end =
+            if returns_void then
+              ("", "")
+            else
+              ("__auto_type __cn_ghost_ret = ", "__cn_ghost_ret; ")
+          in
+          [ ( get_start_loc loc,
+              [ "({ " ]
+              @ generate_ail_stat_strs top_decl
+              @ generate_ail_stat_strs
+                  (Cn_to_ail.cn_to_ail_cnprog_ghost_args env ~spec_mode:None ghost_args)
+              @ [ ret_start ] );
+            ( get_end_loc loc,
+              [ String.concat
+                  ""
+                  ([ "; " ] @ generate_ail_stat_strs popped_check @ [ ret_end; "})" ])
+              ] )
+          ])
        (Extract.ghost_args_and_their_call_locs prog5))
 
 

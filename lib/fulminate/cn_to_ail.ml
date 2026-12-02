@@ -3881,9 +3881,9 @@ let cn_to_ail_cnprog_ghost_args env ~spec_mode ghost_args =
 
 
 (* void* __cn_ghost_frame_top = top_ghost_frame();
-   and, for after the call:
-   if (top_ghost_frame() != __cn_ghost_frame_top) cn_ghost_arg_failure(); *)
-let cn_to_ail_ghost_frame_popped_check () =
+   and, for after the call, if the frame was not popped:
+   an error for a frame with ghost arguments, a pop for an empty one *)
+let cn_to_ail_ghost_frame_popped_check ~has_ghost_args =
   let top_sym = Sym.fresh "__cn_ghost_frame_top" in
   let top_fcall =
     mk_expr (A.AilEcall (mk_expr (A.AilEident (Sym.fresh "top_ghost_frame")), []))
@@ -3898,7 +3898,15 @@ let cn_to_ail_ghost_frame_popped_check () =
         mk_stmt
           (A.AilSexpr
              (mk_expr
-                (A.AilEcall (mk_expr (A.AilEident (Sym.fresh "cn_ghost_arg_failure")), [])))),
+                (A.AilEcall
+                   ( mk_expr
+                       (A.AilEident
+                          (Sym.fresh
+                             (if has_ghost_args then
+                                "cn_ghost_arg_failure"
+                              else
+                                "pop_ghost_frame"))),
+                     [] )))),
         mk_stmt A.AilSskip )
   in
   (([ top_binding ], [ top_decl ]), ([], [ popped_check ]))
@@ -4482,7 +4490,8 @@ let rec cn_to_ail_pre_post_aux
     in
     let ail_executable_spec = wrap_spec_with_fulm_on_checks ail_executable_spec in
     let ail_executable_spec =
-      if disable_ghost_arg_failure then
+      (* Only pop a ghost frame in functions with ghost parameters *)
+      if disable_ghost_arg_failure || ghost_idx = 0 then
         ail_executable_spec
       else (
         let pop_ghost_frame_decl =
@@ -4522,7 +4531,8 @@ let cn_to_ail_pre_post
         internal
     in
     let ail_executable_spec =
-      if disable_ghost_arg_failure then
+      (* Only check the ghost frame in functions with ghost parameters *)
+      if disable_ghost_arg_failure || List.is_empty ghost_bts then
         ail_executable_spec
       else (
         let ghost_spec_sym = Sym.fresh "ghost_spec" in
