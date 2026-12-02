@@ -186,6 +186,14 @@ let memory_accesses_injections ail_prog =
   let pos_bbox loc =
     match bbox [ loc ] with `Other _ -> assert false | `Bbox (b, e) -> (b, e)
   in
+  (* ++E / --E is desugared to E += 1 / E -= 1, whose 1 has no location of its own: none, or that of the whole expression *)
+  let is_prefix_incr_decr lvalue expr =
+    let cnum p = (Cerb_position.to_file_lexing p).Lexing.pos_cnum in
+    match (bbox [ loc_of_expr lvalue ], bbox [ loc_of_expr expr ]) with
+    | _, `Other _ -> true
+    | `Bbox (b, _), `Bbox (b', _) -> cnum b' <= cnum b
+    | `Other _, `Bbox _ -> false
+  in
   let acc = ref [] in
   let xs = collect_memory_accesses ail_prog in
   let is_register (A.AnnotatedExpression (genType, _, _, _)) =
@@ -228,35 +236,34 @@ let memory_accesses_injections ail_prog =
               :: (point e, [ ")" ])
               :: !acc
          | StoreOp { lvalue; aop; expr; loc } ->
-           (match bbox [ loc_of_expr expr ] with
-            | `Other _ ->
-              (* This prettyprinter doesn not produce valid C, but it's
+           if is_prefix_incr_decr lvalue expr then (
+             (* This prettyprinter doesn not produce valid C, but it's
                      correct for simple expressions and we use it here for
                      simple literals *)
-              let pp_expr e = CF.Pp_utils.to_plain_string (Pp_ail.pp_expression e) in
-              let sstart, ssend = pos_bbox loc in
-              let b, _ = pos_bbox (loc_of_expr lvalue) in
-              acc
-              := (region (sstart, b) NoCursor, [ "" ])
-                 :: ( point b,
-                      [ "CN_STORE_OP("
-                        ^ pp_expr lvalue
-                        ^ ","
-                        ^ string_of_aop aop
-                        ^ ","
-                        ^ pp_expr expr
-                        ^ ")"
-                      ] )
-                 :: (region (b, ssend) NoCursor, [ "" ])
-                 :: !acc
-            | `Bbox _ ->
-              let b, pos1 = pos_bbox (loc_of_expr lvalue) in
-              let pos2, e = pos_bbox (loc_of_expr expr) in
-              acc
-              := (point b, [ "CN_STORE_OP(" ])
-                 :: (region (pos1, pos2) NoCursor, [ "," ^ string_of_aop aop ^ "," ])
-                 :: (point e, [ ")" ])
-                 :: !acc)
+             let pp_expr e = CF.Pp_utils.to_plain_string (Pp_ail.pp_expression e) in
+             let sstart, ssend = pos_bbox loc in
+             let b, _ = pos_bbox (loc_of_expr lvalue) in
+             acc
+             := (region (sstart, b) NoCursor, [ "" ])
+                :: ( point b,
+                     [ "CN_STORE_OP("
+                       ^ pp_expr lvalue
+                       ^ ","
+                       ^ string_of_aop aop
+                       ^ ","
+                       ^ pp_expr expr
+                       ^ ")"
+                     ] )
+                :: (region (b, ssend) NoCursor, [ "" ])
+                :: !acc)
+           else (
+             let b, pos1 = pos_bbox (loc_of_expr lvalue) in
+             let pos2, e = pos_bbox (loc_of_expr expr) in
+             acc
+             := (point b, [ "CN_STORE_OP(" ])
+                :: (region (pos1, pos2) NoCursor, [ "," ^ string_of_aop aop ^ "," ])
+                :: (point e, [ ")" ])
+                :: !acc)
          | Postfix { loc; op; lvalue } ->
            let op_str = match op with `Incr -> "++" | `Decr -> "--" in
            let b, e = pos_bbox loc in
