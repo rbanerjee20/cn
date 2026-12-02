@@ -355,8 +355,8 @@ let rec n_pexpr ~inherit_loc loc (Pexpr (annots, bty, pe)) : unit Mucore.pexpr =
 
 
 let n_kill_kind loc = function
-  | Dynamic -> Mu.Dynamic
-  | Static0 ct -> Static (convert_ct loc ct)
+  | Kdynamic -> Mu.Dynamic
+  | Kstatic ct -> Static (convert_ct loc ct)
 
 
 let n_action ~inherit_loc loc action =
