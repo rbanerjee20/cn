@@ -1442,7 +1442,7 @@ let normalise_tag_definition =
     in
     aux fields 0
   in
-  fun tag (loc, def) ->
+  fun tag (loc, _attrs, def) ->
     match def with
     | Ctype.StructDef (fields, fam) ->
       let fam =
