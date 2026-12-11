@@ -1000,6 +1000,8 @@ let cn_struct_members members =
     (fun (_, (_, _, _, ctype)) ->
        match Sctypes.of_ctype ctype with
        | Some (Sctypes.Array (Sctypes.Array _, _)) -> false
+       (* TODO: support arrays of unions *)
+       | Some (Sctypes.Array (Sctypes.Union _, _)) when !experimental_unions -> false
        | _ -> true)
     members
 
