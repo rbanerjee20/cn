@@ -1630,7 +1630,12 @@ let rec cn_to_ail_expr_aux
     dest d ~spec_mode (b, s, mk_expr ail_expr_)
   | CN_None _bt -> failwith (__LOC__ ^ ": TODO CN_None")
   | CN_Some _ -> failwith (__LOC__ ^ ": TODO CN_Some")
+  | IsSome t when BT.equal (TN.get_bt t) (BT.Option MemByte) ->
+    let true_it = T.IT (Const (Bool true), BT.Bool, Locations.other __LOC__) in
+    cn_to_ail_expr_aux env ~spec_mode true_it d
   | IsSome _ -> failwith (__LOC__ ^ ": TODO IsSome")
+  | GetOpt t when BT.equal (TN.get_bt t) (BT.Option MemByte) ->
+    cn_to_ail_expr_aux env ~spec_mode t d
   | GetOpt _ -> failwith (__LOC__ ^ ": TODO GetOpt")
   | FromBytes _ -> failwith (__LOC__ ^ ": TODO FromBytes")
   | FromBytesInit _ -> failwith (__LOC__ ^ ": TODO FromBytesInit")
