@@ -24,6 +24,8 @@ module RecordMap : module type of Map.Make (MembersKey)
 
 val records : Sym.t RecordMap.t ref
 
+val union_sizes : int list ref
+
 val augment_record_map : ?cn_sym:Sym.t -> BaseTypes.t -> unit
 
 val lookup_records_map : BaseTypes.t -> Sym.t
@@ -162,6 +164,14 @@ val generate_record_opt : Sym.t -> BaseTypes.t -> AilSyntax.sigma_tag_definition
 
 val generate_record_equality_function
   :  Sym.t * BaseTypes.member_types ->
+  (AilSyntax.sigma_declaration
+  * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
+    list
+
+val generate_union_bytes_struct : int -> AilSyntax.sigma_tag_definition
+
+val generate_union_bytes_functions
+  :  int ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list

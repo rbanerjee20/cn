@@ -312,6 +312,25 @@ let lookup_records_map_with_default ?(cn_sym : Sym.t option) bt =
     lookup_records_map bt
 
 
+(* The value of a union: a tuple of its bytes *)
+let is_bytes_tuple ts =
+  List.non_empty ts
+  && List.for_all (function CN_bits (CN_unsigned, 8) -> true | _ -> false) ts
+
+
+(* The sizes of the unions met so far *)
+let union_sizes : int list ref = ref []
+
+(* A union of n bytes is a struct cn_bytes_n { unsigned char bytes[n]; } *)
+let union_bytes_sym size = Sym.fresh ("cn_bytes_" ^ string_of_int size)
+
+let union_bytes_sym_of_tuple ts =
+  let size = List.length ts in
+  if not (List.mem Int.equal size !union_sizes) then
+    union_sizes := size :: !union_sizes;
+  union_bytes_sym size
+
+
 (* CN types represented as pointers rather than C values *)
 let is_boxed = function
   | CN_bool | CN_loc | CN_alloc_id | CN_integer | CN_bits _ -> false
@@ -355,6 +374,7 @@ let rec cn_to_ail_base_type cn_typ =
     (* Every struct is converted into a struct pointer *)
     | CN_datatype sym -> Struct sym
     | CN_list bt -> generate_ail_array bt
+    | CN_tuple ts when is_bytes_tuple ts -> Struct (union_bytes_sym_of_tuple ts)
     | CN_tuple _ts -> failwith (__LOC__ ^ ": Tuples not yet supported")
     | CN_set bt -> generate_ail_array bt
     | CN_user_type_name _ -> failwith (__LOC__ ^ ": TODO CN_user_type_name")
@@ -480,6 +500,11 @@ let get_underscored_typedef_string_from_bt ?(is_record = false) bt =
      | BT.Record _ ->
        let sym = lookup_records_map_with_default bt in
        Some ("struct_" ^ Sym.pp_string sym)
+     | BT.Tuple _ ->
+       (match bt_to_cn_base_type bt with
+        | CN_tuple ts when is_bytes_tuple ts ->
+          Some ("struct_" ^ Sym.pp_string (union_bytes_sym_of_tuple ts))
+        | _ -> None)
      | _ -> None)
 
 
@@ -528,6 +553,10 @@ let wrap_with_convert ?sct ~convert_from ail_expr_ bt =
               (ConstantInteger (IConstant (Z.of_int num_elements', Decimal, None))))
         in
         A.[ ail_expr_; AilEident (Sym.fresh cntype_str); converted_num_elements ]
+      (* A union is read as its bytes, from its address as a char pointer *)
+      | BT.Tuple _ when not convert_from ->
+        let addr = A.(AilEunary (Address, mk_expr ail_expr_)) in
+        A.[ AilEcast (C.no_qualifiers, C.pointer_to_char, mk_expr addr) ]
       | _ -> [ ail_expr_ ]
     in
     A.(
@@ -2389,7 +2418,6 @@ let generate_struct_conversion_to_function
         match sct_opt with Some t -> t | None -> failwith (__LOC__ ^ "Bad sctype")
       in
       let bt = Memory.bt_of_sct sct in
-      let rhs = transform_if_union (bt, sct) rhs in
       let rhs = wrap_with_convert_to ~sct rhs bt in
       let lhs = A.(AilEmemberofptr (mk_expr (AilEident res_sym), id)) in
       A.(AilSexpr (mk_expr (AilEassign (mk_expr lhs, mk_expr rhs))))
@@ -2593,6 +2621,166 @@ let generate_struct_conversion_from_function
     in
     [ (decl, def) ]
   | C.UnionDef _ -> []
+
+
+(* UNION VALUES *)
+let union_bytes_id = Id.make (Locations.other __LOC__) "bytes"
+
+(* struct cn_bytes_4 {
+     unsigned char bytes[4];
+   }; *)
+let generate_union_bytes_struct size : A.sigma_tag_definition =
+  let uchar = mk_ctype C.(Basic (Integer (Unsigned Ichar))) in
+  let bytes_ctype = mk_ctype C.(Array (uchar, Some (Z.of_int size))) in
+  let member = (union_bytes_id, (empty_attributes, None, C.no_qualifiers, bytes_ctype)) in
+  ( union_bytes_sym size,
+    (Cerb_location.unknown, empty_attributes, C.StructDef ([ member ], None)) )
+
+
+(* static struct cn_bytes_4* convert_to_struct_cn_bytes_4(char* p)
+   {
+     struct cn_bytes_4* res = cn_bump_malloc(sizeof(struct cn_bytes_4));
+     __builtin_memcpy(res->bytes, p, sizeof(struct cn_bytes_4));
+     return res;
+   }
+
+   static cn_bool struct_cn_bytes_4_equality(void* x, void* y)
+   {
+     struct cn_bytes_4* x_cast = x;
+     struct cn_bytes_4* y_cast = y;
+     signed int i = 0;
+     while (i < 4) {
+       if (x_cast->bytes[i] != y_cast->bytes[i])
+         return convert_to_cn_bool(0);
+       i = i + 1;
+     }
+     return convert_to_cn_bool(1);
+   }
+
+   static struct cn_bytes_4* default_struct_cn_bytes_4()
+   {
+     struct cn_bytes_4* res = cn_bump_malloc(sizeof(struct cn_bytes_4));
+     __builtin_memset(res->bytes, 0, sizeof(struct cn_bytes_4));
+     return res;
+   } *)
+let generate_union_bytes_functions size
+  : (A.sigma_declaration * CF.GenTypes.genTypeCategory A.sigma_function_definition) list
+  =
+  let sym = union_bytes_sym size in
+  let type_str = "struct_" ^ Sym.pp_string sym in
+  let struct_ctype = mk_ctype C.(Struct sym) in
+  let struct_ptr_ctype = C.(mk_ctype_pointer no_qualifiers struct_ctype) in
+  let int_ctype = mk_ctype C.(Basic (Integer (Signed Int_))) in
+  let ident sym = mk_expr A.(AilEident sym) in
+  let const n =
+    mk_expr A.(AilEconst (ConstantInteger (IConstant (Z.of_int n, Decimal, None))))
+  in
+  let bytes_of sym = mk_expr A.(AilEmemberofptr (ident sym, union_bytes_id)) in
+  let sizeof_struct = mk_expr A.(AilEsizeof (C.no_qualifiers, struct_ctype)) in
+  let call name args = A.(AilSexpr (mk_expr (AilEcall (ident (Sym.fresh name), args)))) in
+  let mk_fun name ret_type params bindings stmts =
+    let fn_sym = Sym.fresh name in
+    let param_types =
+      List.map (fun (_, ctype) -> (C.no_qualifiers, ctype, false)) params
+    in
+    let decl =
+      ( fn_sym,
+        ( Cerb_location.unknown,
+          empty_attributes,
+          A.(
+            Decl_function
+              (false, (C.no_qualifiers, ret_type), param_types, false, false, false)) ) )
+    in
+    let def =
+      ( fn_sym,
+        ( Cerb_location.unknown,
+          0,
+          empty_attributes,
+          List.map fst params,
+          mk_stmt A.(AilSblock (bindings, List.map mk_stmt stmts)) ) )
+    in
+    (decl, def)
+  in
+  let res_sym = Sym.fresh "res" in
+  let res_binding = create_binding res_sym struct_ptr_ctype in
+  let res_decl = A.(AilSdeclaration [ (res_sym, Some (mk_alloc_expr C.(Struct sym))) ]) in
+  let return_res = A.(AilSreturn (ident res_sym)) in
+  let conversion =
+    let p_sym = Sym.fresh "p" in
+    mk_fun
+      ("convert_to_" ^ type_str)
+      struct_ptr_ctype
+      [ (p_sym, C.pointer_to_char) ]
+      [ res_binding ]
+      [ res_decl;
+        call "__builtin_memcpy" [ bytes_of res_sym; ident p_sym; sizeof_struct ];
+        return_res
+      ]
+  in
+  let equality =
+    let x_sym, y_sym = (Sym.fresh "x", Sym.fresh "y") in
+    let x_cast_sym, y_cast_sym = (Sym.fresh "x_cast", Sym.fresh "y_cast") in
+    let i_sym = Sym.fresh "i" in
+    let cast_decl cast_sym sym =
+      A.(
+        AilSdeclaration
+          [ ( cast_sym,
+              Some (mk_expr (AilEcast (C.no_qualifiers, struct_ptr_ctype, ident sym))) )
+          ])
+    in
+    let byte_at sym =
+      mk_expr
+        A.(
+          AilEunary
+            (Indirection, mk_expr (AilEbinary (bytes_of sym, Arithmetic Add, ident i_sym))))
+    in
+    let return_bool b =
+      A.(AilSreturn (mk_expr (wrap_with_convert_to (rm_expr (const b)) BT.Bool)))
+    in
+    let loop_body =
+      A.
+        [ AilSif
+            ( mk_expr (AilEbinary (byte_at x_cast_sym, Ne, byte_at y_cast_sym)),
+              mk_stmt (return_bool 0),
+              mk_stmt AilSskip );
+          AilSexpr
+            (mk_expr
+               (AilEassign
+                  ( ident i_sym,
+                    mk_expr (AilEbinary (ident i_sym, Arithmetic Add, const 1)) )))
+        ]
+    in
+    mk_fun
+      (type_str ^ "_equality")
+      (bt_to_ail_ctype BT.Bool)
+      [ (x_sym, void_ptr_type); (y_sym, void_ptr_type) ]
+      [ create_binding x_cast_sym struct_ptr_ctype;
+        create_binding y_cast_sym struct_ptr_ctype;
+        create_binding i_sym int_ctype
+      ]
+      A.
+        [ cast_decl x_cast_sym x_sym;
+          cast_decl y_cast_sym y_sym;
+          AilSdeclaration [ (i_sym, Some (const 0)) ];
+          AilSwhile
+            ( mk_expr (AilEbinary (ident i_sym, Lt, const size)),
+              mk_stmt (AilSblock ([], List.map mk_stmt loop_body)),
+              0 );
+          return_bool 1
+        ]
+  in
+  let default =
+    mk_fun
+      ("default_" ^ type_str)
+      struct_ptr_ctype
+      []
+      [ res_binding ]
+      [ res_decl;
+        call "__builtin_memset" [ bytes_of res_sym; const 0; sizeof_struct ];
+        return_res
+      ]
+  in
+  [ conversion; equality; default ] @ generate_map_get sym
 
 
 (* RECORDS *)

@@ -42,6 +42,8 @@ val generate_c_datatypes
   :  GenTypes.genTypeCategory AilSyntax.sigma ->
   (Cerb_location.t * string) list
 
+val generate_c_union_values : unit -> string * string * string
+
 val generate_ghost_enum : unit Mucore.file -> string
 
 val order_ail_tag_definitions

@@ -820,6 +820,18 @@ let generate_conversion_and_equality_functions
   (comment ^ doc_to_pretty_string defs_doc, comment ^ doc_to_pretty_string decls_doc)
 
 
+(* The types of union values are collected while everything else is translated, so this is
+   called last *)
+let generate_c_union_values () =
+  let sizes = List.sort Int.compare !Cn_to_ail.union_sizes in
+  let struct_defs =
+    generate_str_from_ail_structs (List.map Cn_to_ail.generate_union_bytes_struct sizes)
+  in
+  let funs = List.concat_map Cn_to_ail.generate_union_bytes_functions sizes in
+  let defs_doc, decls_doc = generate_defined_fun_def_and_decl_docs funs in
+  (struct_defs, doc_to_pretty_string defs_doc, doc_to_pretty_string decls_doc)
+
+
 let get_main (sigm : CF.GenTypes.genTypeCategory CF.AilSyntax.sigma) =
   List.filter
     (fun (fn_sym, _) -> String.equal "main" (Sym.pp_string fn_sym))

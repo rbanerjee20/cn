@@ -714,6 +714,9 @@ let main
   let record_defs = Records.generate_all_record_strs () in
   let fn_call_ghost_args_injs = generate_fn_call_ghost_args_injs env prog5 in
   let cn_ghost_enum = generate_ghost_enum prog5 in
+  let union_value_defs, union_function_defs, union_function_decls =
+    generate_c_union_values ()
+  in
   (* Forward declarations and CN types *)
   let cn_header_decls_list =
     List.concat
@@ -740,6 +743,9 @@ let main
            generate_c_tag_decl_strs ordered_ail_tag_defs
          else
            [ generate_c_tag_def_strs ordered_ail_tag_defs ]);
+        [ (if String.equal union_value_defs "" then "" else "\n/* CN UNION VALUES */\n\n");
+          union_value_defs
+        ];
         [ (if not (String.equal record_defs "") then "\n/* CN RECORDS */\n\n" else "");
           record_defs;
           cn_converted_struct_defs
@@ -750,6 +756,7 @@ let main
           ownership_function_decls;
           "/* CONVERSION FUNCTIONS */\n";
           conversion_function_decls;
+          union_function_decls;
           "/* RECORD FUNCTIONS */\n";
           record_fun_decls;
           c_function_decls;
@@ -772,6 +779,7 @@ let main
       record_fun_defs;
       "/* CONVERSION */\n";
       conversion_function_defs;
+      union_function_defs;
       "/* OWNERSHIP FUNCTIONS */\n";
       ownership_function_defs;
       "/* CN FUNCTIONS */\n";
