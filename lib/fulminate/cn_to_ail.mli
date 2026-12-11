@@ -75,12 +75,20 @@ type env =
     datatypes : AilSyntax.sigma_cn_datatype list;
     globals : (Ctype.union_tag * Ctype.ctype) list;
     funs : Sym.Set.t;
-    cn_funs : Sym.Set.t
+    cn_funs : Sym.Set.t;
+    fn_local_tag_defs : AilSyntax.sigma_tag_definition list
   }
+
+val is_fn_local_tag : env -> Sym.t -> bool
 
 val cn_fun_sym : Sym.t -> Sym.t
 
-val env_of : filename:string -> _ AilSyntax.sigma -> _ Mucore.file -> env
+val env_of
+  :  filename:string ->
+  ?fn_local_tag_defs:AilSyntax.sigma_tag_definition list ->
+  _ AilSyntax.sigma ->
+  _ Mucore.file ->
+  env
 
 val extract_global_variables
   :  ?prune_unused:bool ->
@@ -119,7 +127,8 @@ val generate_datatype_default_function
     list
 
 val generate_struct_conversion_to_function
-  :  AilSyntax.sigma_tag_definition ->
+  :  env ->
+  AilSyntax.sigma_tag_definition ->
   (AilSyntax.sigma_declaration
   * GenTypes.genTypeCategory AilSyntax.sigma_function_definition)
     list

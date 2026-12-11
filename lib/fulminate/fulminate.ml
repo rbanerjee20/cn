@@ -636,7 +636,30 @@ let main
   in
   let filtered_ail_prog = (startup_sym_opt, filtered_sigm) in
   Records.populate_record_map filtered_instrumentation prog5;
-  let env = Cn_to_ail.env_of ~filename sigm prog5 in
+  let filtered_tag_defs =
+    if keep_tag_definitions then
+      (* An anonymous member cannot be given a Cerberus tag: with a tag, it is no longer a member *)
+      filter_out_anonymous_members sigm.tag_definitions
+    else
+      sigm.tag_definitions
+  in
+  (* Generated code at file scope cannot see a definition inside a function body *)
+  (* TODO: Retire `keep-tag-definitions` and make the standard re-emitting mode work
+     properly. *)
+  let tag_defs_in_fn_bodies =
+    if keep_tag_definitions then (
+      let in_function_body (_, (loc, _, _)) =
+        List.exists
+          (fun (_, (fn_loc, _, _, _, _)) -> Utils.is_sub_location loc fn_loc)
+          sigm.function_definitions
+      in
+      List.filter in_function_body filtered_tag_defs)
+    else
+      []
+  in
+  let env =
+    Cn_to_ail.env_of ~filename ~fn_local_tag_defs:tag_defs_in_fn_bodies sigm prog5
+  in
   let filtered_instrumentation =
     if remove_uninterp then (
       Uninterp.get_uninterp_closure prog5.logical_predicates prog5.resource_predicates;
@@ -677,38 +700,15 @@ let main
     else
       generate_c_lemmas env remove_uninterp prog5
   in
-  let filtered_tag_defs =
-    if keep_tag_definitions then
-      (* An anonymous member cannot be given a Cerberus tag: with a tag, it is no longer a member *)
-      filter_out_anonymous_members sigm.tag_definitions
-    else
-      sigm.tag_definitions
-  in
-  (* Generated code at file scope cannot see a definition inside a function body *)
-  (* TODO: Either stop filtering these out to allow their instrumentation, by inlining the
-     calls to ghost helpers in intermediate specs (loop invs, CN stats); or retire
-     `keep-tag-definitions` and make the standard re-emitting mode work properly. (The
-     latter is anyway desirable) *)
-  let tag_defs_outside_fn_bodies =
-    if keep_tag_definitions then (
-      let in_function_body (_, (loc, _, _)) =
-        List.exists
-          (fun (_, (fn_loc, _, _, _, _)) -> Utils.is_sub_location loc fn_loc)
-          sigm.function_definitions
-      in
-      List.filter (fun tag_def -> not (in_function_body tag_def)) filtered_tag_defs)
-    else
-      filtered_tag_defs
-  in
   let conversion_function_defs, conversion_function_decls =
     generate_conversion_and_equality_functions
       env
-      { sigm with tag_definitions = tag_defs_outside_fn_bodies }
+      { sigm with tag_definitions = filtered_tag_defs }
   in
   let ownership_function_defs, ownership_function_decls =
     generate_ownership_functions without_ownership_checking (Cn_to_ail.owned_sctypes ())
   in
-  let ordered_ail_tag_defs = order_ail_tag_definitions tag_defs_outside_fn_bodies in
+  let ordered_ail_tag_defs = order_ail_tag_definitions filtered_tag_defs in
   let cn_converted_struct_defs = generate_cn_versions_of_structs ordered_ail_tag_defs in
   let record_fun_defs, record_fun_decls = Records.generate_c_record_funs sigm in
   let record_defs = Records.generate_all_record_strs () in
@@ -737,7 +737,10 @@ let main
         ];
         (if keep_tag_definitions then
            (* Only inject declarations at the top when definitions kept in-place *)
-           generate_c_tag_decl_strs ordered_ail_tag_defs
+           generate_c_tag_decl_strs
+             (List.filter
+                (fun (tag, _) -> not (Cn_to_ail.is_fn_local_tag env tag))
+                ordered_ail_tag_defs)
          else
            [ generate_c_tag_def_strs ordered_ail_tag_defs ]);
         [ (if not (String.equal record_defs "") then "\n/* CN RECORDS */\n\n" else "");

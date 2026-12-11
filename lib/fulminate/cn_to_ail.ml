@@ -77,8 +77,14 @@ type env =
     datatypes : A.sigma_cn_datatype list;
     globals : (C.union_tag * C.ctype) list; (* Globals accessed in spec *)
     funs : Sym.Set.t; (* C functions *)
-    cn_funs : Sym.Set.t (* CN functions, predicates and lemmas *)
+    cn_funs : Sym.Set.t; (* CN functions, predicates and lemmas *)
+    fn_local_tag_defs : A.sigma_tag_definition list
+      (* Tag definitions kept inside function bodies *)
   }
+
+let is_fn_local_tag env tag =
+  List.exists (fun (tag', _) -> Sym.equal tag tag') env.fn_local_tag_defs
+
 
 (* Generated name of a CN function, predicate or lemma: cannot clash with the program's C functions *)
 let cn_fun_sym sym = Sym.fresh ("cn_" ^ Sym.pp_string sym)
@@ -2356,7 +2362,64 @@ let transform_if_union (_bt, sct) ail_expr =
     ail_expr
 
 
+(* For each member m: res_sym->m = convert_to_...(c_sym.m) *)
+let rec struct_conversion_to_member_assignments env ~res_sym ~c_sym members =
+  let generate_member_assignment (id, (_, _, _, ctype)) =
+    let rhs = A.(AilEmemberof (mk_expr (AilEident c_sym), id)) in
+    let sct_opt = Sctypes.of_ctype ctype in
+    let sct =
+      match sct_opt with Some t -> t | None -> failwith (__LOC__ ^ "Bad sctype")
+    in
+    let bt = Memory.bt_of_sct sct in
+    let rhs = transform_if_union (bt, sct) rhs in
+    let bs, ss, rhs = convert_to_inlining_fn_local_structs env ~sct rhs bt in
+    let lhs = A.(AilEmemberofptr (mk_expr (AilEident res_sym), id)) in
+    (bs, ss @ [ A.(AilSexpr (mk_expr (AilEassign (mk_expr lhs, mk_expr rhs)))) ])
+  in
+  let bs, ss = List.split (List.map generate_member_assignment members) in
+  (List.concat bs, List.concat ss)
+
+
+(* convert_to_struct_<tag>_cn(c_expr_) written out in place, for a struct defined in a
+   function body, which a helper at file scope cannot see:
+
+   struct tag c = c_expr_;
+   struct tag_cn* res = cn_bump_malloc(sizeof(struct tag_cn));
+   res->m = convert_to_...(c.m); *)
+and inline_struct_conversion_to env tag c_expr_ =
+  let members =
+    match List.assoc Sym.equal tag env.fn_local_tag_defs with
+    | _, _, C.StructDef (members, _) -> cn_struct_members members
+    | _, _, UnionDef _ -> failwith (__LOC__ ^ ": Not a struct")
+  in
+  let cn_struct_ctype = C.(Struct (generate_sym_with_suffix ~suffix:"_cn" tag)) in
+  let c_sym = Sym.fresh_anon () in
+  let c_binding = create_binding c_sym (mk_ctype C.(Struct tag)) in
+  let c_decl = A.(AilSdeclaration [ (c_sym, Some (mk_expr c_expr_)) ]) in
+  let res_sym = Sym.fresh_anon () in
+  let res_binding =
+    create_binding
+      res_sym
+      (mk_ctype (C.Pointer (C.no_qualifiers, mk_ctype cn_struct_ctype)))
+  in
+  let res_decl =
+    A.(AilSdeclaration [ (res_sym, Some (mk_alloc_expr cn_struct_ctype)) ])
+  in
+  let bs, ss = struct_conversion_to_member_assignments env ~res_sym ~c_sym members in
+  (c_binding :: res_binding :: bs, c_decl :: res_decl :: ss, A.AilEident res_sym)
+
+
+and convert_to_inlining_fn_local_structs env ?sct c_expr_ bt =
+  match bt with
+  | BT.Struct tag when is_fn_local_tag env tag ->
+    inline_struct_conversion_to env tag c_expr_
+  | Map (_, Struct tag) when is_fn_local_tag env tag ->
+    failwith (__LOC__ ^ ": TODO arrays of structs defined in function bodies")
+  | _ -> ([], [], wrap_with_convert_to ?sct c_expr_ bt)
+
+
 let generate_struct_conversion_to_function
+      env
       ((sym, (_loc, _attrs, tag_def)) : A.sigma_tag_definition)
   : (A.sigma_declaration * 'a A.sigma_function_definition) list
   =
@@ -2377,19 +2440,9 @@ let generate_struct_conversion_to_function
     in
     let alloc_fcall = mk_alloc_expr cn_struct_ctype in
     let res_assign = A.(AilSdeclaration [ (res_sym, Some alloc_fcall) ]) in
-    let generate_member_assignment (id, (_, _, _, ctype)) =
-      let rhs = A.(AilEmemberof (mk_expr (AilEident param_sym), id)) in
-      let sct_opt = Sctypes.of_ctype ctype in
-      let sct =
-        match sct_opt with Some t -> t | None -> failwith (__LOC__ ^ "Bad sctype")
-      in
-      let bt = Memory.bt_of_sct sct in
-      let rhs = transform_if_union (bt, sct) rhs in
-      let rhs = wrap_with_convert_to ~sct rhs bt in
-      let lhs = A.(AilEmemberofptr (mk_expr (AilEident res_sym), id)) in
-      A.(AilSexpr (mk_expr (AilEassign (mk_expr lhs, mk_expr rhs))))
+    let _, member_assignments =
+      struct_conversion_to_member_assignments env ~res_sym ~c_sym:param_sym members
     in
-    let member_assignments = List.map generate_member_assignment members in
     let return_stmt = A.(AilSreturn (mk_expr (AilEident res_sym))) in
     let ret_type = bt_to_ail_ctype (BT.Struct sym) in
     (* Generating function declaration *)
@@ -3402,7 +3455,9 @@ let extract_global_variables ?(prune_unused = false) (prog5 : _ Mucore.file) =
     | Mucore.GlobalDef (sct, _) | GlobalDecl sct -> (sym, Sctypes.to_ctype sct))
 
 
-let env_of ~filename (sigm : _ A.sigma) (prog5 : _ Mucore.file) : env =
+let env_of ~filename ?(fn_local_tag_defs = []) (sigm : _ A.sigma) (prog5 : _ Mucore.file)
+  : env
+  =
   { filename;
     datatypes = sigm.cn_datatypes;
     globals = extract_global_variables prog5;
@@ -3411,7 +3466,8 @@ let env_of ~filename (sigm : _ A.sigma) (prog5 : _ Mucore.file) : env =
       Sym.Set.of_list
         (List.map fst prog5.logical_predicates
          @ List.map fst prog5.resource_predicates
-         @ List.map fst prog5.lemmata)
+         @ List.map fst prog5.lemmata);
+    fn_local_tag_defs
   }
 
 
@@ -3800,16 +3856,15 @@ let rec cn_to_ail_cnprog ~without_lemma_checks env ~spec_mode = function
     let bt = Memory.bt_of_sct ct in
     let ctype = bt_to_ail_ctype bt in
     let binding = create_binding name ctype in
-    let ail_stat_ =
-      A.(
-        AilSdeclaration
-          [ (name, Some (mk_expr (wrap_with_convert_to cn_ptr_deref_fcall bt))) ])
+    let b_conv, s_conv, e_conv =
+      convert_to_inlining_fn_local_structs env cn_ptr_deref_fcall bt
     in
+    let ail_stat_ = A.(AilSdeclaration [ (name, Some (mk_expr e_conv)) ]) in
     let (b2, ss), no_op = cn_to_ail_cnprog ~without_lemma_checks env ~spec_mode prog in
     if no_op then
       (([], []), true)
     else
-      ((b1 @ (binding :: b2), s @ (ail_stat_ :: ss)), false)
+      ((b1 @ b_conv @ (binding :: b2), s @ s_conv @ (ail_stat_ :: ss)), false)
   | Pure (loc, stmt) ->
     let (bs', ss'), no_op' =
       match stmt with
@@ -3860,13 +3915,12 @@ let rec cn_to_ail_cnprog_ghost_arg env ~spec_mode i = function
     let bt = Memory.bt_of_sct ct in
     let ctype = bt_to_ail_ctype bt in
     let binding = create_binding name ctype in
-    let ail_stat_ =
-      A.(
-        AilSdeclaration
-          [ (name, Some (mk_expr (wrap_with_convert_to cn_ptr_deref_fcall bt))) ])
+    let b_conv, s_conv, e_conv =
+      convert_to_inlining_fn_local_structs env cn_ptr_deref_fcall bt
     in
+    let ail_stat_ = A.(AilSdeclaration [ (name, Some (mk_expr e_conv)) ]) in
     let b2, ss = cn_to_ail_cnprog_ghost_arg env ~spec_mode i prog in
-    (b1 @ (binding :: b2), s @ (ail_stat_ :: ss))
+    (b1 @ b_conv @ (binding :: b2), s @ s_conv @ (ail_stat_ :: ss))
   | Pure (loc, ghost_it) ->
     let upd_s = generate_error_msg_info_update_stats ~cn_source_loc_opt:(Some loc) () in
     let pop_s = generate_cn_pop_msg_info () in

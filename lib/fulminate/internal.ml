@@ -775,8 +775,12 @@ let generate_conversion_and_equality_functions
       env
       (sigm : CF.GenTypes.genTypeCategory CF.AilSyntax.sigma)
   =
+  (* Conversion of a struct defined in a function body is inlined, see
+     Cn_to_ail.inline_struct_conversion_to *)
   let struct_conversion_funs =
-    List.map Cn_to_ail.generate_struct_conversion_to_function sigm.tag_definitions
+    sigm.tag_definitions
+    |> List.filter (fun (tag, _) -> not (Cn_to_ail.is_fn_local_tag env tag))
+    |> List.map (Cn_to_ail.generate_struct_conversion_to_function env)
   in
   let struct_equality_funs =
     List.map Cn_to_ail.generate_struct_equality_function sigm.tag_definitions
