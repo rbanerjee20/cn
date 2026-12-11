@@ -2889,6 +2889,56 @@ let get_while_bounds_and_cond (i_sym, i_bt) it =
   (start_expr, (end_sym, end_expr), end_cond)
 
 
+(* owned_struct_<tag>(ptr_expr, spec_mode, loop_ownership) written out in place, for a
+   struct defined in a function body *)
+let inline_struct_ownership
+      ~without_ownership_checking
+      env
+      tag
+      ptr_expr
+      ~spec_mode_expr_
+      ~loop_ownership_expr_
+  =
+  let ctype = mk_ctype C.(Struct tag) in
+  let c_ptr_ctype = C.mk_ctype_pointer C.no_qualifiers ctype in
+  let c_ptr_sym = Sym.fresh_anon () in
+  let c_ptr_binding = create_binding c_ptr_sym c_ptr_ctype in
+  let c_ptr_decl =
+    A.(
+      AilSdeclaration
+        [ (c_ptr_sym, Some (mk_expr (AilEcast (C.no_qualifiers, c_ptr_ctype, ptr_expr))))
+        ])
+  in
+  let ownership_stat_maybe =
+    if without_ownership_checking then
+      []
+    else (
+      let void_ptr = C.mk_ctype_pointer C.no_qualifiers C.void in
+      let ownership_fn_args =
+        A.
+          [ spec_mode_expr_;
+            AilEcast (C.no_qualifiers, void_ptr, mk_expr (AilEident c_ptr_sym));
+            AilEsizeof (C.no_qualifiers, ctype);
+            loop_ownership_expr_
+          ]
+      in
+      [ A.(
+          AilSexpr
+            (mk_expr
+               (AilEcall
+                  ( mk_expr (AilEident (Sym.fresh "cn_get_or_put_ownership")),
+                    List.map mk_expr ownership_fn_args ))))
+      ])
+  in
+  let bs, ss, e_ =
+    inline_struct_conversion_to
+      env
+      tag
+      A.(AilEunary (Indirection, mk_expr (AilEident c_ptr_sym)))
+  in
+  (c_ptr_binding :: bs, (c_ptr_decl :: ownership_stat_maybe) @ ss, e_)
+
+
 let cn_to_ail_resource
       ~is_used (* optimise away construction of resource if never used *)
       env
@@ -2960,6 +3010,23 @@ let cn_to_ail_resource
     let b, s, e = cn_to_ail_expr env ~spec_mode p.pointer PassBack in
     let rhs, bs, ss =
       match p.name with
+      | Owned (Struct tag, _) when is_fn_local_tag env tag ->
+        let loop_ownership_expr_ =
+          match loop_ownership_sym_opt with
+          | Some loop_ownership_sym -> A.AilEident loop_ownership_sym
+          | None -> ail_zero_const_expr_
+        in
+        let bs', ss', e'_ =
+          inline_struct_ownership
+            ~without_ownership_checking
+            env
+            tag
+            e
+            ~spec_mode_expr_:(A.AilEident enum_sym)
+            ~loop_ownership_expr_
+        in
+        let binding = create_binding sym (bt_to_ail_ctype bt) in
+        (mk_expr e'_, binding :: bs', ss')
       | Owned (sct, _) ->
         ownership_sctypes := SctypesSet.add sct !ownership_sctypes;
         let owned_fn_name = generate_owned_fn_name ~without_ownership_checking sct in
@@ -3060,6 +3127,8 @@ let cn_to_ail_resource
     let permission_only_bounds = TermBounds.it_only_bounds q.q q.permission in
     let rhs, bs, ss, opt_bs, opt_ss =
       match q.name with
+      | Owned (Struct tag, _) when is_fn_local_tag env tag ->
+        failwith (__LOC__ ^ ": TODO `each` over a struct defined in a function body")
       | Owned (sct, _) ->
         ownership_sctypes := SctypesSet.add sct !ownership_sctypes;
         let owned_or_deref_fn_name =
